@@ -88,7 +88,7 @@ test('the one in control picks the points and can hand it over, a request needs 
   const [a, b] = (await lobby('Anna', 'Ben')) as [Phone, Phone];
   await b.reads(/Play to 5/);
   await b.do('g.lobby.furnish({ to: 3 })');
-  await a.tap(/Play to 7/);
+  await a.tap(/^7 Play to 7/);
   await b.reads(/Play to 7/);
   await b.do('g.lobby.chat(68)');
   await a.tap(/^Play to 5/);
@@ -98,7 +98,7 @@ test('the one in control picks the points and can hand it over, a request needs 
   await a.reads(/Can I have control/);
   await a.tap(/^Give control/);
   await b.reads(/You're in control of the lobby now/);
-  await b.tap(/^Play to 3/);
+  await b.tap(/^3 Play to 3/);
   await a.reads(/Play to 3/);
   await start(a, b);
   assert.deepEqual([await a.do('return g.match.to'), await b.do('return g.match.to')], [3, 3]);
