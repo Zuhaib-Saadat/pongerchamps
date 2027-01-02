@@ -20,6 +20,9 @@ export const PAY = {
   level: 40,
   beat: 1,
   win: 5,
+  /** Coins for Respect from the other player after a match online, and for how many a day: two friends could farm them with quick matches. */
+  respect: 10,
+  respects: 10,
 } as const;
 /** What a style shot has answered: the harder the ball, the more it is worth. */
 export type Answered = 'easy' | 'serve' | 'fast' | 'smash';
@@ -289,7 +292,20 @@ export interface Me {
   life: Partial<Record<Life, number>>;
 }
 /** What is counted for ever. hard: style shots against a serve, a fast ball or a smash. five: those worth 5. row: the most returns in a row. sweep: matches won without losing a point. Only add at the end. */
-export const LIFE = ['style', 'turnaround', 'snake', 'jump', 'smash', 'perfect', 'hard', 'five', 'row', 'sweep', 'care'] as const;
+export const LIFE = [
+  'style',
+  'turnaround',
+  'snake',
+  'jump',
+  'smash',
+  'perfect',
+  'hard',
+  'five',
+  'row',
+  'sweep',
+  'care',
+  'respect',
+] as const;
 export type Life = (typeof LIFE)[number];
 const blank = (): Day => ({ date: '', goals: [], done: [], swapped: 0, all: false, n: {} });
 export const newMe = (): Me => ({ xp: 0, coins: 0, style: 0, own: [], day: blank(), seen: 1, life: {} });
@@ -606,6 +622,15 @@ export class Profile {
     this.gain(xp);
     if (top) this.ever('care');
     return this.out;
+  }
+
+  /** Somebody has given this player Respect. paid: how many have brought coins today. Returns what this one brings. */
+  honoured(paid: number): number {
+    this.out = [];
+    const coins = paid < PAY.respects ? PAY.respect : 0;
+    this.ever('respect');
+    this.pay(coins);
+    return coins;
   }
 
   /** Buys something with coins or with style points, if there is enough of them. */

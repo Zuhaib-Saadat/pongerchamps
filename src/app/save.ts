@@ -81,7 +81,9 @@ export interface Saved {
   outfit: string;
   /** When the pet was looked after, and the goal for the week. */
   care: Care;
-  /** What each pet is called, by its kind. Only on this phone. */
+  /** Respect from others: on which day, how many of them brought coins, and the last ones that were booked, so that none counts twice. */
+  respect: { day: string; n: number; ids: string[] };
+  /** What each pet is called, by its kind. Friends in the same lobby see it. */
   petNames: Record<string, string>;
   /** The secret number of this player's desk at the meeting place, and whether there is one: only for those who have friends. */
   desk: string;
@@ -107,6 +109,7 @@ const fresh = (): Saved => ({
   me: newMe(),
   outfit: write(PLAIN),
   care: newCare(),
+  respect: { day: '', n: 0, ids: [] },
   petNames: {},
   desk: '',
   pals: false,
@@ -137,6 +140,17 @@ const names = (x: unknown): Record<string, string> => {
       if (id !== 'none' && typeof v === 'string' && v.trim()) r[id] = v.trim().slice(0, PET_NAME);
     }
   return r;
+};
+
+/** So many of the last ones are remembered: more than can ever wait at the meeting place. */
+export const THANKS = 60;
+const respects = (x: unknown): Saved['respect'] => {
+  const o = (typeof x === 'object' && x !== null ? x : {}) as Record<string, unknown>;
+  return {
+    day: typeof o.day === 'string' ? o.day.slice(0, 10) : '',
+    n: typeof o.n === 'number' && Number.isFinite(o.n) ? Math.max(0, Math.floor(o.n)) : 0,
+    ids: (Array.isArray(o.ids) ? o.ids : []).filter((i): i is string => typeof i === 'string' && i.length <= 60).slice(-THANKS),
+  };
 };
 
 /** Makes a whole saved game from whatever was found. */
@@ -213,6 +227,7 @@ export function parse(raw: string | null, spare: string | null = null): Saved {
       me,
       outfit: write(outfit),
       care: readCare(o.care),
+      respect: respects(o.respect),
       petNames: names(o.petNames),
       desk: typeof o.desk === 'string' && /^[a-f0-9]{32}$/.test(o.desk) ? o.desk : '',
       pals: o.pals === true && typeof o.desk === 'string' && /^[a-f0-9]{32}$/.test(o.desk),

@@ -3,6 +3,15 @@
   :is(.badge, .purse, .ring, .plate, .board, .rally, .mult, .inrow, .lives, .level, .dock, .tray, .flip, .pages, .thing, .locker > header) {
     --w: var(--d);
   }
+  /* After a match a lobby has a lot to say: then the names above the heads behind it step aside. */
+  .house:has(.news h3) {
+    .tagged {
+      display: none;
+    }
+    .open {
+      min-height: 0;
+    }
+  }
   .btn :is(b, small),
   .tagline,
   .grip p,

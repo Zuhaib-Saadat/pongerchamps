@@ -84,6 +84,16 @@ const WORDS: [string, Mood?, Act?][] = [
   ['Last one for me!'],
   ['Coming!'],
   ["I'm next!"],
+  ['Give me a sec!'],
+  ['Shorter games?'],
+  ['Longer games?'],
+  ['Can I have control?'],
+  ['Can I invite friends?'],
+  ['Sure!', 'happy'],
+  ['Not now!'],
+  ["I'll just watch"],
+  ['Bad connection!'],
+  ['Got to go soon!'],
 ];
 const MOVES: [string, Act, number, Mood, Pose][] = [
   ['Racket flip', 'trick', 1.7, 'effort', { mood: 'happy', act: 'trick', at: 0.38, body: true }],
@@ -159,7 +169,13 @@ export const LOBBY = words(
   'Ready?',
   "Let's go!",
   'Coming!',
-  'One moment!',
+  'Give me a sec!',
+  'Sure!',
+  'Not now!',
+  'Shorter games?',
+  'Longer games?',
+  'Can I have control?',
+  'Can I invite friends?',
   'Where are you?',
   "Who's next?",
   'Your turn!',
@@ -169,12 +185,25 @@ export const LOBBY = words(
   'Well played!',
   'One more?',
   'Again!',
+  "I'll just watch",
   'Last one for me!',
+  'Got to go soon!',
+  'Bad connection!',
   'Thanks!',
   'Sorry!',
   'Be right back!',
   'Bye!',
 );
+/** Requests to whoever is in control of the lobby, who can say yes to them with one tap. */
+export const [SHORTER, LONGER, CONTROL, INVITE, SURE] = words(
+  'Shorter games?',
+  'Longer games?',
+  'Can I have control?',
+  'Can I invite friends?',
+  'Sure!',
+) as unknown as [number, number, number, number, number];
+/** Said by older games only: no longer on offer. */
+export const RETIRED = words('One moment!');
 export const STANDS = words(
   "Let's go!",
   'Nice shot!',
@@ -187,6 +216,7 @@ export const STANDS = words(
   'Oh no!',
   'Good luck!',
   "I'm next!",
+  'Shorter games?',
   'Good game!',
   'Well played!',
   'Respect!',

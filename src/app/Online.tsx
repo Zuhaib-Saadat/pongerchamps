@@ -3,12 +3,13 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } fr
 import { PLACES, type PlaceId } from '../render/places.ts';
 import { STRANGERS, type ClubView } from './club.ts';
 import { Edit } from './fields.tsx';
-import { Back, Ball, Crown, Gear, Shirt } from './icons.tsx';
+import { Back, Ball, Check, Crown, Gear, Key, Shirt } from './icons.tsx';
 import { Plate, plateOf } from './plates.tsx';
 import type { PersonView } from '../net/meeting.ts';
+import { POINTS } from '../net/online.ts';
 import { read } from '../wardrobe.ts';
 import { useUi } from './store.ts';
-import { Btn, Flip, type P, Rank } from './parts.tsx';
+import { Btn, Flip, type P, Panel, Rank } from './parts.tsx';
 import { Befriend, FriendList, Meet } from './Friends.tsx';
 import { Chat } from './Chat.tsx';
 
@@ -231,7 +232,7 @@ function Arena({ game, c }: P & { c: ClubView }) {
         <b>{is === 'mix' ? 'Surprise arena' : PLACES[is].name}</b>
         <small>
           {is === 'mix'
-            ? 'Every match is in a different arena'
+            ? 'A new one every match'
             : host
               ? 'You pick the arena'
               : `${r.people.find(p => p.id === r.host)?.name ?? 'The host'} picked this one`}
@@ -243,6 +244,77 @@ function Arena({ game, c }: P & { c: ClubView }) {
         </Btn>
       )}
     </div>
+  );
+}
+
+/** How long the next matches are. Whoever is in control picks it, for everybody. */
+function Points({ game, c }: P & { c: ClubView }) {
+  const r = c.room!,
+    host = r.host === c.you;
+  return (
+    <div className="playto" role="group" aria-label="Points to win">
+      <small>{r.started && r.to !== r.plays ? 'Next match to' : 'Play to'}</small>
+      {host ? (
+        POINTS.map(n => (
+          <button type="button" key={n} aria-pressed={r.to === n} aria-label={`Play to ${n}`} onClick={() => game.lobby.furnish({ to: n })}>
+            {n}
+          </button>
+        ))
+      ) : (
+        <b>{r.to}</b>
+      )}
+    </div>
+  );
+}
+
+/** Who gets the keys to the lobby? */
+export function ControlPanel({ game }: P) {
+  const c = useUi(game.ui, u => u.club),
+    r = c?.room,
+    mine = !!r && r.host === c.you;
+  useEffect(() => {
+    if (!mine) game.closePanel();
+  }, [game, mine]);
+  if (!r || !mine) return null;
+  return (
+    <Panel title="Give control" onClose={() => game.closePanel()}>
+      <p>Who should pick the arena and the points from now on? You can ask to have it back.</p>
+      <div className="stack">
+        {r.people
+          .filter(p => p.id !== c.you && p.here)
+          .map(p => (
+            <Btn
+              key={p.id}
+              onClick={() => {
+                game.lobby.handOver(p.id);
+                game.closePanel();
+              }}
+            >
+              <b>{p.name}</b>
+            </Btn>
+          ))}
+      </div>
+    </Panel>
+  );
+}
+
+/** For the other one of the last match, once. */
+export function Respect({ game, c }: P & { c: ClubView }) {
+  const r = c.room,
+    l = r?.last,
+    who = l && (l.won === c.you ? l.lost : l.lost === c.you ? l.won : '');
+  if (!l || !who || !r.people.some(p => p.id === who)) return null;
+  const given = r.thanked >= l.n;
+  return (
+    <button type="button" className="respect" disabled={given} onClick={() => game.lobby.respect()}>
+      {given ? (
+        <>
+          <Check /> Respect given
+        </>
+      ) : (
+        'Give Respect'
+      )}
+    </button>
   );
 }
 
@@ -273,6 +345,7 @@ function News({ game, c }: P & { c: ClubView }) {
       {nameOf(c, a)} <small>against</small> {c.foe && b.id === c.you ? 'you' : b.name}
     </p>
   );
+  // After a match the big button says who plays next.
   if (!l) return <div className="news">{next}</div>;
   const you = l.won === c.you,
     in2 = you || l.lost === c.you,
@@ -303,7 +376,7 @@ function News({ game, c }: P & { c: ClubView }) {
           {mine.perfect} of {mine.hits} perfect{trip > 0 && `, ${trip} ms ${way}`}
         </p>
       )}
-      {next}
+      <Respect game={game} c={c} />
     </div>
   );
 }
@@ -311,11 +384,11 @@ function News({ game, c }: P & { c: ClubView }) {
 /** The two on the court behind the lobby are the ones who play next: their names are above their heads. */
 function Tag({ game, c, side, p }: P & { c: ClubView; side: 0 | 1; p: PersonView }) {
   const el = useRef<HTMLDivElement>(null);
-  // Between the arena's name and what is written below; where there is no room for it, it is gone.
+  // Between the points to win and what is written below; where there is no room for it, it is gone.
   useLayoutEffect(() => {
     const e = el.current!,
       at = (s: string) => e.parentElement?.querySelector<HTMLElement>(s),
-      a = at('.arena'),
+      a = at('.playto'),
       o = at('.open');
     if (!a || !o) return;
     const fit = () => {
@@ -359,6 +432,7 @@ function Friends({ game, c }: P & { c: ClubView }) {
   return (
     <>
       {r && <Arena game={game} c={c} />}
+      {r && <Points game={game} c={c} />}
       {a && <Tag game={game} c={c} side={0} p={turned ? b! : a} />}
       {b && <Tag game={game} c={c} side={1} p={turned ? a! : b} />}
       <div className="open" />
@@ -374,6 +448,21 @@ function Friends({ game, c }: P & { c: ClubView }) {
             ) : (
               <b>{p.name}</b>
             )}
+            {r!.host === p.id &&
+              (p.id === c.you && people.some(x => x !== p && x.here) ? (
+                <button
+                  type="button"
+                  className="dress keys"
+                  aria-label="You're in control. Give it to somebody else"
+                  onClick={() => game.panel('control')}
+                >
+                  <Key />
+                </button>
+              ) : (
+                <span className="keys" role="img" aria-label="In control">
+                  <Key />
+                </span>
+              ))}
             {p.id === c.you ? (
               <button type="button" className="dress" aria-label="My player: change clothes" onClick={() => game.fitting.locker()}>
                 <Shirt />

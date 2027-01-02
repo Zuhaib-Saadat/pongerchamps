@@ -12,7 +12,23 @@ import { COUNT, COUNTER } from './queue.ts';
 const SEEN = new Set(['pose', 'hit', 'miss', 'toss', 'catch', 'let', 'point', 'score', 'hold']);
 
 /** What changes the lobby for everybody in it. */
-const CHANGING = new Set(['watch', 'house', 'name', 'wear', 'ready', 'start', 'over', 'here', 'deaf', 'friend', 'nofriend', 'again']);
+const CHANGING = new Set([
+  'watch',
+  'house',
+  'name',
+  'wear',
+  'ready',
+  'start',
+  'over',
+  'here',
+  'deaf',
+  'friend',
+  'nofriend',
+  'again',
+  'control',
+  'respect',
+  'took',
+]);
 
 /** What a phone's line is known by. eyes: sits in the stands and wants to see the match. */
 interface Tag {
@@ -92,6 +108,7 @@ export class Rooms {
     const p = this.room.join(q.get('key')!, cleanName(q.get('name') ?? ''), q.get('make') === '1', now, {
       look: q.get('look'),
       hand: q.get('hand'),
+      ...(kind === 'lobby' ? { pet: q.get('pet') } : {}),
     });
     this.ctx.acceptWebSocket(ws);
     if (typeof p === 'string') {
@@ -236,6 +253,16 @@ export class Rooms {
         return this.all({ room: 'emote', from: id, what: num(m.what) });
       case 'house':
         if (this.room.furnish(id, m)) return this.tell(now);
+        return;
+      case 'control':
+        if (this.room.handOver(id, String(m.who))) return this.tell(now);
+        return;
+      // Respect for the other player after a match. It is told again with every state until their phone says that it has booked it.
+      case 'respect':
+        if (this.room.respect(id, m.n, now)) return this.tell(now);
+        return;
+      case 'took':
+        if (this.room.took(id, String(m.id))) return this.tell(now);
         return;
       case 'name': {
         const p = this.room.find(id);

@@ -2,8 +2,8 @@
 
 **Play online** on the title page is for friends. A second way, a random opponent, is finished but closed (since 2027-01-01): its button is dark and says "(Coming Soon)". `STRANGERS` in `src/app/club.ts` opens it again.
 
-- **Lobby with friends.** One link for everybody, up to eight. The first two of the line play to 5, the winner stays, the loser goes to the end. Whoever waits can sit in the stands: they watch the match live, throw emojis, and what they write appears in a bubble above their head, on everybody's phone. With two people it is a plain match with rematches.
-  **The lobby is home.** After every match everybody is back there: it says who won and how, shows the wins of all, who plays next, and "Play next" for those two. Whoever sat in the stands is taken along to the next match by itself, unless they got up or are writing. Whoever opened the lobby is its host and chooses its name and its arena (or "Surprise arena", another one every match). If the host is away, the first one who is there can choose; if they leave for good, that person is the host. Behind the lobby everybody sees that arena, and on its court the two who play next, with their names; the winner of the last match is cheered there first.
+- **Lobby with friends.** One link for everybody, up to eight. The first two of the line play, the winner stays, the loser goes to the end. Whoever waits can sit in the stands: they watch the match live, throw emojis, and what they write appears in a bubble above their head, on everybody's phone. With two people it is a plain match with rematches.
+  **The lobby is home.** After every match everybody is back there: it says who won and how, shows the wins of all, who plays next, and "Play next" for those two. Whoever sat in the stands is taken along to the next match by itself, unless they got up or are writing. Whoever opened the lobby is in control of it and chooses its name, its arena (or "Surprise arena", another one every match) and the points to win: 3, 5 or 7, from the next match on. A key beside the name shows who it is, and they can give it to somebody else (`handOver` in `room.ts`), who can give it back. Asking is done with phrases ("Shorter games?", "Can I have control?"), and whoever is in control gets a button beside the last request. If they are away, the first one who is there can choose; if they leave for good, that person is in control. Behind the lobby everybody sees that arena, and on its court the two who play next, with their names; the winner of the last match is cheered there first.
 - **Random opponent** (closed for now). The first two who look for a match get each other. Nothing that somebody has typed is ever shown to a stranger: names come from a list in the game and there is no chat, only the faces, phrases and moves that every game knows. After a match there is a result card with "Rematch" or "Find another".
 
 ## Who does what
@@ -24,6 +24,12 @@
 | `meet/rooms.ts`, `queue.ts`, `desks.ts` | Its three kinds of Durable Objects. One `Rooms` per lobby passes messages on and keeps the line; an hour after the last one has left it forgets the lobby |
 | `meet/desk.ts` | The rules of a player's desk: friends, invitations, high scores. Pure, tested in `test/desk.test.ts` |
 | `src/app/friends.ts`, `src/app/Friends.tsx` | The same from the phone: the line to the desk, and the lists, invitations and high scores on the screen |
+
+**Points to win.** The lobby's number is only a wish for the next match. Both phones say in `State` what they would begin with (`wish`) and what the running match is played to (`to`, 0 before it begins). Both begin with the wish of seat 0, and a match that has begun on one of them keeps its length through pauses and reloads. The first of the two reports the number with `start`, so the stands play to the same one (`plays`).
+
+**Respect.** After a match each of the two can give the other Respect, once (`respect` in `room.ts`). The meeting place checks that they have just played each other, keeps it with a number of its own and tells it with every state until the other phone says that it is saved (`took`). That phone remembers the last 60 numbers, so neither a broken line nor a reload nor a second tab books one twice. It brings 10 coins, for ten a day at most, or two friends could farm them with quick matches. Coins are kept on the phone, so the meeting place can make sure that a Respect is real, not what somebody does to their own saved game.
+
+**Names of pets** go to the meeting place together with the clothes, for lobbies only, and are forgotten with the lobby. Strangers never see them, because they are typed.
 
 **Outfits and levels.** What somebody wears and their level are one code of at most 40 characters, title plate and pet included (`src/wardrobe.ts`). The meeting place gets it when a phone comes in and again whenever something changes (`wear`), and hands it on without understanding it, so everybody in the lobby sees it before the first ball. The two who play also tell each other (`hi`). Whatever a phone does not know, because it comes from a newer game or is junk, is the usual. Games from before there was a locker show everybody in the usual clothes and can still play along.
 
@@ -59,7 +65,7 @@ Both players get the same help (`even()` in `src/app/lobby.ts`): same timing win
 
 A phone could lie about its own hits. Among friends that does not matter; before there is ever a ranking it has to be solved.
 
-`VERSION` in `online.ts` goes up whenever two versions of the game could no longer play each other. It is 7 since both phones repeat how things stand (January 2027): both friends need the new game.
+`VERSION` in `online.ts` goes up whenever two versions of the game could no longer play each other. It is 10 since both phones agree on the points to win (January 2027): both friends need the new game.
 
 ## Friends
 

@@ -436,3 +436,97 @@ test('whoever gets stuck can ask for a new beginning, but only together with som
   assert.equal(r.again(a), false);
   assert.equal(r.d.meet, was + 1);
 });
+
+test('points to win: only whoever is in control, only 3, 5 or 7, and the running match keeps its own', () => {
+  const r = lobby('Ann', 'Bob', 'Cat'),
+    a = get(r, 'Ann').id,
+    b = get(r, 'Bob').id;
+  assert.deepEqual([r.view(a).to, r.view(a).plays], [5, 5]);
+  assert.ok(!r.furnish(b, { points: 3 }));
+  for (const points of [1, 4, 9, '3', null, {}]) assert.ok(!r.furnish(a, { points }));
+  r.started(a, r.d.pair, { points: 5 });
+  assert.ok(r.furnish(a, { points: 3 }));
+  assert.deepEqual([r.view(b).to, r.view(b).plays], [3, 5]);
+  r.started(a, r.d.pair, { n: 1, points: 3 });
+  assert.equal(r.view(b).plays, 3);
+  r.started(a, r.d.pair, { n: 2, points: 99 });
+  assert.equal(r.view(b).plays, 5);
+});
+test('control goes to somebody who is there, from whoever has it, and then they have it alone', () => {
+  const r = lobby('Ann', 'Bob', 'Cat'),
+    [a, b, c] = ['Ann', 'Bob', 'Cat'].map(n => get(r, n).id) as [string, string, string];
+  assert.ok(!r.handOver(b, b) && !r.handOver(b, c) && !r.handOver(a, a) && !r.handOver(a, 'p9') && !r.handOver(a, ''));
+  r.away(c, 5);
+  assert.ok(!r.handOver(a, c), 'nobody is there to take it');
+  assert.ok(r.handOver(a, b));
+  assert.equal(r.view(a).host, b);
+  assert.ok(!r.furnish(a, { arena: 'beach' }) && r.furnish(b, { arena: 'beach' }));
+  assert.ok(!r.handOver(a, a));
+  r.leave(b, 9);
+  assert.equal(r.view(a).host, a, 'when they leave, somebody else has it');
+  const s = new Room('random');
+  s.join(key(1), 'x', true, 0);
+  s.join(key(2), 'y', true, 0);
+  assert.ok(!s.handOver('p1', 'p2'));
+});
+test('Respect: between the two who have just played, once each, and told until it is booked', () => {
+  const r = lobby('Ann', 'Bob', 'Cat'),
+    [a, b, c] = ['Ann', 'Bob', 'Cat'].map(n => get(r, n).id) as [string, string, string];
+  assert.ok(!r.respect(a, 1, 50), 'nobody has played');
+  match(r, 'Ann');
+  assert.ok(!r.respect(c, 1, 50) && !r.respect(a, 2, 50) && !r.respect(a, '1', 50));
+  assert.ok(r.respect(a, 1, 50));
+  assert.ok(!r.respect(a, 1, 51), 'twice');
+  assert.deepEqual([r.view(a).thanked, r.view(b).thanked], [1, 0]);
+  const t = r.view(b).thanks;
+  assert.deepEqual(
+    t.map(x => x.name),
+    ['Ann'],
+  );
+  assert.equal(r.view(c).thanks.length, 0);
+  assert.ok(!r.took(a, t[0]!.id) && !r.took(b, 'x'));
+  // Somebody else plays now, the line breaks and the place forgets everything but what it has written down.
+  r.away(b, 60);
+  const s = new Room('lobby', JSON.parse(JSON.stringify(r.d)));
+  s.join(key(1), 'Bob', false, 70);
+  assert.equal(s.view(b).thanks[0]!.id, t[0]!.id);
+  assert.ok(s.took(b, t[0]!.id));
+  assert.ok(!s.took(b, t[0]!.id));
+  assert.equal(s.view(b).thanks.length, 0);
+  assert.ok(!s.respect(a, 1, 99), 'booked is not forgotten');
+  assert.ok(s.respect(b, 1, 99), 'and the other one may still give theirs');
+  match(s, 'Cat');
+  assert.ok(!s.respect(b, 1, 120), 'too late, the next match is over');
+  assert.equal(s.view(a).thanks.length, 1, 'but what was given stays until it is booked');
+  s.leave(a, 130);
+  assert.ok((s.d.thanks ?? []).every(x => x.to !== a));
+});
+test('the name of a pet: in lobbies only, short, and a game without one is fine', () => {
+  const r = new Room('lobby');
+  r.join(key(1), 'Ann', true, 0, { look: 'hero', hand: 1, pet: '  Sir   Hops a lot and more ' });
+  r.join(key(2), 'Bob', false, 0, { look: 'hero', hand: 1 });
+  assert.deepEqual(
+    r.view('p1').people.map(p => p.pet),
+    ['Sir Hops a l', ''],
+  );
+  assert.ok(r.wear('p1', { look: 'hero', hand: 1, pet: 'Rex' }));
+  assert.equal(r.view('p2').people[0]!.pet, 'Rex');
+  const s = new Room('random');
+  s.join(key(1), 'x', true, 0, { look: 'hero', hand: 1, pet: 'Rex' });
+  assert.equal(s.view('p1').people[0]!.pet, '');
+});
+test('what the meeting place says about points, Respect and pets is checked, and may be missing', () => {
+  const old = hear({ room: 'state', people: [{ id: 'p1' }] });
+  assert.ok(old?.room === 'state');
+  assert.deepEqual([old.to, old.plays, old.thanks, old.thanked, old.people[0]!.pet], [5, 5, [], 0, '']);
+  const odd = hear({
+    room: 'state',
+    people: [{ pet: 'x'.repeat(99) }],
+    to: 4,
+    plays: '7',
+    thanks: [1, { id: 7 }, { id: 'a', name: 'Ann' }],
+    thanked: 2,
+  });
+  assert.ok(odd?.room === 'state');
+  assert.deepEqual([odd.to, odd.plays, odd.thanks, odd.thanked, odd.people[0]!.pet.length], [5, 5, [{ id: 'a', name: 'Ann' }], 2, 12]);
+});

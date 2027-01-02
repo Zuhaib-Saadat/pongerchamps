@@ -1,7 +1,7 @@
 // Faces, phrases and moves: their numbers go over the line, so an old game and a new one have to mean the same.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BOW, DISCO, EMOTES, LOBBY, PAGES, STANDS, TYPING, PHRASES, PINS, TRICK, TWIST, answer, moveOf } from '../src/emotes.ts';
+import { BOW, DISCO, EMOTES, LOBBY, PAGES, STANDS, TYPING, PHRASES, PINS, RETIRED, TRICK, TWIST, answer, moveOf } from '../src/emotes.ts';
 import { Lesson, STEPS } from '../src/app/lesson.ts';
 import { Brain } from '../src/core/brain.ts';
 import { Match } from '../src/core/match.ts';
@@ -30,6 +30,15 @@ test('a number means the same for ever', () => {
   );
   assert.deepEqual([6, 11, 17].map(is), ['👏', '😡', '🏓']);
   assert.deepEqual([41, 47, 50, 58].map(is), ['Sorry!', 'Is that all?', 'Blame my racket!', 'No way!']);
+  assert.deepEqual([59, 66, 67, 68, 70, 72, 76].map(is), [
+    'One moment!',
+    "I'm next!",
+    'Give me a sec!',
+    'Shorter games?',
+    'Can I have control?',
+    'Sure!',
+    'Got to go soon!',
+  ]);
   assert.deepEqual([100, 103, 105, 111].map(is), ['Haha', 'Crying', 'On fire', 'Hooray']);
   for (const n of EMOTES.keys()) assert.ok(Number.isInteger(n) && n >= 0 && n < 200, 'the meeting place passes on nothing above 199');
 });
@@ -45,11 +54,12 @@ test('the tray has everything once, and every picture can be drawn', () => {
     hidden = [...EMOTES.keys()].filter(n => !all.includes(n));
   assert.equal(new Set(all).size, all.length);
   for (const n of all) assert.ok(EMOTES.has(n));
-  const offered = [...Object.values(PHRASES).flat(), ...LOBBY, ...STANDS];
+  const offered = [...Object.values(PHRASES).flat(), ...LOBBY, ...STANDS, ...RETIRED];
   for (const n of hidden) assert.ok(offered.includes(n), `${EMOTES.get(n)!.text} is offered nowhere`);
   for (const [n, e] of EMOTES) {
     assert.equal(!!e.pose, e.kind === 'sticker' || e.kind === 'move', String(n));
-    if (e.kind === 'word') assert.ok(e.text.length <= 18, e.text);
+    // Those for the lobby alone stand in a row that goes on to the side.
+    if (e.kind === 'word') assert.ok(e.text.length <= (all.includes(n) ? 18 : 22), e.text);
   }
   assert.equal(PINS.length, new Set(PINS).size);
 });

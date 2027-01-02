@@ -390,7 +390,7 @@
   padding-bottom: calc(2 * var(--u));
 }
 :root[data-typing] .house > :is(.news, .howto, .turn, .row),
-:root[data-typing="say"] .house > :is(.line, .arena, .tagged),
+:root[data-typing="say"] .house > :is(.line, .arena, .playto, .tagged),
 :root[data-typing="name"] .house > .chat,
 :root[data-typing] .rail > :is(p, .throw) {
   display: none;

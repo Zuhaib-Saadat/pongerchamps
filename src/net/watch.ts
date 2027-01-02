@@ -10,6 +10,8 @@ const middle = (l: number[]) => (l.length ? [...l].sort((a, b) => a - b)[l.lengt
 
 export class Watch {
   m = new Match({ to: TO });
+  /** Points to win in the match that is shown. */
+  to = TO;
   /** Which pair and which beginning of play is shown, as counted by the meeting place. */
   pair = -1;
   go = -1;
@@ -25,8 +27,9 @@ export class Watch {
   ];
 
   /** Play begins, from this score. `first`: who served first in this match. */
-  begin(o: { score: Tally; first: Side; hands: [1 | -1, 1 | -1] }): Match {
-    const m = (this.m = new Match({ first: serverAt(o.score, o.first), to: TO, hands: o.hands }));
+  begin(o: { score: Tally; first: Side; hands: [1 | -1, 1 | -1]; to?: number }): Match {
+    this.to = o.to ?? TO;
+    const m = (this.m = new Match({ first: serverAt(o.score, o.first, this.to), to: this.to, hands: o.hands }));
     m.score[0] = o.score[0];
     m.score[1] = o.score[1];
     m.remote = 'both';
@@ -60,7 +63,7 @@ export class Watch {
       m.score[by] = msg.score[0];
       m.score[other(by)] = msg.score[1];
       // A point was missed on the way, and now it is over all the same.
-      if (isOver(m.score)) {
+      if (isOver(m.score, this.to)) {
         m.phase = 'over';
         m.events.push({ type: 'over', winner: m.score[0] > m.score[1] ? 0 : 1, score: [m.score[0], m.score[1]] });
       }

@@ -183,6 +183,97 @@
 .arena .next svg {
   transform: scaleX(-1);
 }
+.playto {
+  flex: none;
+  align-self: center;
+  display: flex;
+  align-items: center;
+  gap: calc(1.6 * var(--u));
+  padding: calc(0.6 * var(--u)) calc(1 * var(--u)) calc(0.6 * var(--u)) calc(3.4 * var(--u));
+  border-radius: 99px;
+  background: rgb(6 18 56 / 0.6);
+  font-size: calc(4.4 * var(--w));
+  font-weight: 900;
+}
+.playto small {
+  font-size: calc(3.9 * var(--w));
+}
+.playto > b {
+  padding-right: calc(2.4 * var(--u));
+  color: var(--gold);
+}
+#ui :where(.playto button, .yes, .respect) {
+  all: unset;
+  box-sizing: border-box;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+  pointer-events: auto;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  border-radius: 99px;
+  color: #fff;
+  font-weight: 900;
+  white-space: nowrap;
+}
+#ui :is(.playto button, .yes, .respect):focus-visible {
+  outline: calc(0.7 * var(--u)) solid var(--gold);
+}
+#ui .playto button {
+  width: calc(11 * var(--u));
+  height: calc(8 * var(--u));
+  background: rgb(255 255 255 / 0.16);
+}
+#ui .playto button[aria-pressed="true"] {
+  background: var(--gold);
+  color: var(--night);
+}
+#ui :is(.yes, .respect) {
+  background: #1b7f45;
+  text-shadow: none;
+}
+#ui .yes {
+  vertical-align: middle;
+  min-height: calc(7.4 * var(--u));
+  padding: 0 calc(3 * var(--u));
+  margin-left: calc(2 * var(--u));
+  font-size: calc(3.8 * var(--w));
+}
+#ui .respect {
+  min-height: calc(8 * var(--u));
+  padding: 0 calc(4 * var(--u));
+  font-size: calc(4 * var(--w));
+}
+#ui .respect:disabled {
+  background: none;
+  color: #d5e6ff;
+  cursor: default;
+}
+.respect svg {
+  width: 1.1em;
+  height: 1.1em;
+}
+.key {
+  width: calc(5.4 * var(--u));
+  height: calc(5.4 * var(--u));
+}
+.rules .key {
+  width: 1.2em;
+  height: 1.2em;
+  vertical-align: -0.25em;
+}
+.line .keys {
+  display: grid;
+  place-items: center;
+  color: var(--gold);
+}
+#ui .dress.keys {
+  background: rgb(255 255 255 / 0.2);
+  color: var(--gold);
+}
 .news {
   flex: none;
   margin: 0 calc(-4 * var(--u));
@@ -381,7 +472,7 @@
 }
 .chat {
   position: relative;
-  flex: 0 1 calc(48 * var(--u));
+  flex: 0 4 calc(48 * var(--u));
   min-height: calc(27 * var(--u));
   display: flex;
   flex-direction: column;

@@ -1,6 +1,8 @@
 // Who is in a lobby, who plays and who comes next. Winner stays: the first two of the line play, the loser goes to its end.
 // Knows no network and no clock of its own, so that it can be tested; worker.ts gives it both.
 
+import { isLength } from '../src/net/online.ts';
+
 export interface Person {
   id: string;
   /** Only this person's phone knows it: with it they get their place back. */
@@ -19,6 +21,8 @@ export interface Person {
   /** What they wear and their level, as a code that only the game understands, and their hand. */
   look: string;
   hand: 1 | -1;
+  /** What they call their pet. Lobbies only. */
+  pet?: string;
   /** What friends know this player by, see desk.ts. Nothing that helps anybody else. */
   desk?: string;
 }
@@ -49,6 +53,11 @@ export interface Data {
   title: string;
   /** A place of the game, or 'mix' for another one every time. */
   arena: string;
+  /** Points to win: what the next match is played to, and the running one. */
+  to?: number;
+  plays?: number;
+  /** Respect for the other player of the last match, until their phone has booked it. */
+  thanks?: Thanks[];
   last: Last | null;
   /** Who would like to be friends with whom. no: the other one would rather not, which is not told. */ asks?: {
     from: string;
@@ -67,6 +76,16 @@ export interface Last {
   names: [string, string];
   score: [number, number];
 }
+export interface Thanks {
+  /** The same one for ever, so that nobody books it twice. */
+  id: string;
+  n: number;
+  from: string;
+  to: string;
+  name: string;
+  got?: boolean;
+}
+const USUAL = 5;
 /** What everybody may know. */
 export interface View {
   room: 'state';
@@ -83,6 +102,11 @@ export interface View {
   host: string;
   title: string;
   arena: string;
+  to: number;
+  plays: number;
+  /** Respect from others that your phone has not booked yet, and the number of the last match for which you have given yours. */
+  thanks: { id: string; name: string }[];
+  thanked: number;
   last: Last | null;
   /** Who asks you to be friends, whom you have asked, and who has become your friend here. */
   asks: string[];
@@ -97,6 +121,7 @@ export interface View {
     wins: number;
     look: string;
     hand: 1 | -1;
+    pet: string;
     desk: string;
   }[];
 }
@@ -106,10 +131,12 @@ export type Sorry = 'gone' | 'full';
 export interface Worn {
   look?: unknown;
   hand?: unknown;
+  pet?: unknown;
 }
 const dress = (p: Person, o: Worn) => {
   p.look = typeof o.look === 'string' && /^[a-z0-9-]{1,40}$/i.test(o.look) ? o.look : 'hero';
   p.hand = Number(o.hand) === -1 ? -1 : 1;
+  if (typeof o.pet === 'string') p.pet = clean(o.pet, 12);
 };
 
 export const MOST = { lobby: 8, random: 2 } as const;
@@ -140,6 +167,8 @@ export class Room {
       host: d?.people[0]?.id ?? '',
       title: '',
       arena: 'mix',
+      to: USUAL,
+      plays: USUAL,
       last: null,
       ...d,
     };
@@ -168,14 +197,38 @@ export class Room {
     const d = this.d;
     return (d.people.find(p => p.id === d.host && p.here) ?? d.people.find(p => p.here) ?? d.people[0])?.id ?? '';
   }
-  /** Its name and its arena. Only the host may choose. Returns whether anything has changed. */
-  furnish(id: string, o: { title?: unknown; arena?: unknown }): boolean {
+  /** Its name, its arena and the points to win. Only the host may choose. Returns whether anything has changed. */
+  furnish(id: string, o: { title?: unknown; arena?: unknown; points?: unknown }): boolean {
     const d = this.d;
     if (d.kind !== 'lobby' || id !== this.host) return false;
-    const was = d.title + '/' + d.arena;
+    const was = [d.title, d.arena, d.to].join('/');
     if (typeof o.title === 'string') d.title = cleanTitle(o.title);
     if (typeof o.arena === 'string' && /^[a-z]{1,16}$/.test(o.arena)) d.arena = o.arena;
-    return was !== d.title + '/' + d.arena;
+    if (isLength(o.points)) d.to = o.points;
+    return was !== [d.title, d.arena, d.to].join('/');
+  }
+  /** Whoever is in control hands it to somebody else who is there, and no longer has it. */
+  handOver(id: string, who: string): boolean {
+    const p = this.find(who);
+    if (this.d.kind !== 'lobby' || id !== this.host || id === who || !p?.here) return false;
+    this.d.host = who;
+    return true;
+  }
+  /** Respect for the other player, from one of the two who have just finished match n, once. Returns whether it counts. */
+  respect(id: string, n: unknown, now: number): boolean {
+    const l = this.d.last,
+      to = l?.won === id ? l.lost : l?.lost === id ? l.won : '',
+      me = this.find(id),
+      all = (this.d.thanks ??= []);
+    if (!l || l.n !== n || !me || !this.find(to) || all.some(t => t.n === n && t.from === id)) return false;
+    all.push({ id: `${Math.floor(now)}-${n}-${id}`, n: l.n, from: id, to, name: me.name });
+    return true;
+  }
+  /** Their phone has booked it. */
+  took(id: string, which: string): boolean {
+    const t = this.d.thanks?.find(x => x.to === id && x.id === which && !x.got);
+    if (t) t.got = true;
+    return !!t;
   }
 
   /** Lets somebody in, or back in. `make`: opens the lobby if there is none. */
@@ -232,9 +285,9 @@ export class Room {
   wear(id: string, o: Worn): boolean {
     const p = this.find(id);
     if (!p) return false;
-    const was = p.look + p.hand;
+    const was = [p.look, p.hand, p.pet].join();
     dress(p, o);
-    return was !== p.look + p.hand;
+    return was !== [p.look, p.hand, p.pet].join();
   }
   /** The line broke. Their place is kept for a while. */
   away(id: string, now: number) {
@@ -276,7 +329,7 @@ export class Room {
     if (!on) p.since = now;
   }
   /** Play begins, or goes on after a stop. Both players say so. */
-  started(id: string, pair: number, o: { n?: unknown; first?: unknown; look?: unknown; hand?: unknown } = {}) {
+  started(id: string, pair: number, o: { n?: unknown; first?: unknown; points?: unknown } & Worn = {}) {
     const d = this.d,
       p = this.find(id);
     if (!p || pair !== d.pair || !this.rival(id) || this.old(o.n)) return;
@@ -287,6 +340,7 @@ export class Room {
     dress(p, o);
     if (p === d.people[0]) {
       d.first = o.first === 1 ? 1 : 0;
+      d.plays = isLength(o.points) ? o.points : USUAL;
       d.go++;
     }
   }
@@ -309,6 +363,7 @@ export class Room {
       [a, b] = score[0] !== score[1] ? score : d.score;
     w.wins++;
     d.last = { n: (d.last?.n ?? 0) + 1, won: w.id, lost: l.id, names: [w.name, l.name], score: [Math.max(a, b), Math.min(a, b)] };
+    this.forget();
     d.streak = d.streak.id === w.id ? { id: w.id, n: d.streak.n + 1 } : { id: w.id, n: 1 };
     d.rest = true;
     d.started = false;
@@ -358,6 +413,8 @@ export class Room {
   private forget() {
     const d = this.d;
     if (d.asks) d.asks = d.asks.filter(a => this.find(a.from) && this.find(a.to));
+    // What was booked is only kept until the next match is over, so that nobody gives it twice.
+    if (d.thanks) d.thanks = d.thanks.filter(t => this.find(t.to) && (!t.got || t.n === d.last?.n));
     if (d.pals) d.pals = d.pals.filter(([a, b]) => this.find(a) && this.find(b));
   }
 
@@ -422,11 +479,15 @@ export class Room {
       host: this.host,
       title: d.title,
       arena: d.arena,
+      to: d.to ?? USUAL,
+      plays: d.plays ?? USUAL,
+      thanks: (d.thanks ?? []).filter(t => t.to === you && !t.got).map(({ id, name }) => ({ id, name: d.kind === 'lobby' ? name : '' })),
+      thanked: Math.max(0, ...(d.thanks ?? []).filter(t => t.from === you).map(t => t.n)),
       last: d.last,
       asks: (d.asks ?? []).filter(a => a.to === you && !a.no).map(a => a.from),
       asked: (d.asks ?? []).filter(a => a.from === you).map(a => a.to),
       pals: this.pals(you),
-      people: d.people.map(({ id, name, here, apart = false, ready, wins, look = 'hero', hand = 1, desk = '' }) => ({
+      people: d.people.map(({ id, name, here, apart = false, ready, wins, look = 'hero', hand = 1, pet = '', desk = '' }) => ({
         id,
         name,
         here,
@@ -435,6 +496,7 @@ export class Room {
         wins,
         look,
         hand,
+        pet: d.kind === 'lobby' ? pet : '',
         desk: d.kind === 'lobby' ? desk : '',
       })),
     };

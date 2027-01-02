@@ -1,7 +1,7 @@
 import { Logo } from './icons.tsx';
 import { useUi } from './store.ts';
 import { DataPanel } from './Data.tsx';
-import { Lobby, Online } from './Online.tsx';
+import { ControlPanel, Lobby, Online } from './Online.tsx';
 import { Stands } from './Stands.tsx';
 import { BackupPanel } from './Backup.tsx';
 import { Locker } from './Locker.tsx';
@@ -83,6 +83,7 @@ export function App({ game }: P) {
           </Btn>
         </Panel>
       )}
+      {panel === 'control' && <ControlPanel game={game} />}
       {panel === 'young' && <TooYoung game={game} />}
       {game.online && <Invitation game={game} />}
       {panel === 'sensor' && <SensorPanel game={game} />}

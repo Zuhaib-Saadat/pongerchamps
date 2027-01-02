@@ -7,7 +7,7 @@ import { PlateArt, fit, plateOf } from './plates.tsx';
 import { useUi, type Bubble, type Quip, type Result, type Wait } from './store.ts';
 import { Btn, Face, Flip, type P } from './parts.tsx';
 import { Earned, Mine } from './Progress.tsx';
-import { Gap } from './Online.tsx';
+import { Gap, Respect } from './Online.tsx';
 import { Say } from './Chat.tsx';
 
 /** What a friend in the stands says, above their head. It never reaches down to the table. */
@@ -124,6 +124,8 @@ export function Stands({ game }: P) {
       )}
       {bubble ? <Speech key={bubble.id} game={game} b={bubble} /> : c.place > 0 && <You key={c.you} game={game} id={c.you} />}
       <Quips game={game} />
+      <PetName game={game} name={c.room.people[0]?.pet ?? ''} side={0} />
+      <PetName game={game} name={c.room.people[1]?.pet ?? ''} side={1} />
       {banner && (
         <div key={banner.id} className={`banner ${banner.tone} ${banner.big ? 'big' : ''}`} role="status">
           <b>{banner.text}</b>
@@ -258,6 +260,7 @@ export function OnlineResult({ game, r, who }: P & { r: Result; who: Rival }) {
           </dl>
           {r.haul && <Earned game={game} h={r.haul} />}
         </div>
+        {c && <Respect game={game} c={c} />}
         <div className="row">
           <Btn kind="round" label="Leave" onClick={() => game.back()}>
             <Back />

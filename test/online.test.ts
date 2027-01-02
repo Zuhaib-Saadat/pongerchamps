@@ -34,7 +34,7 @@ class Phone {
   over: [number, number][] = [];
   points: string[] = [];
   gaps: number[] = [];
-  starts: { n: number; score: string; server: Side }[] = [];
+  starts: { n: number; score: string; server: Side; to: number }[] = [];
   holds: string[] = [];
   /** Balls on a head: mine and theirs. rash: how often in a second somebody tries a style shot much too early. */
   bonks: Side[] = [];
@@ -59,10 +59,10 @@ class Phone {
       { look: 'hero', hand: 1 },
       {
         start: o => {
-          this.starts.push({ n: o.n, score: o.score.join(), server: o.server });
+          this.starts.push({ n: o.n, score: o.score.join(), server: o.server, to: o.to });
           this.back = null;
           this.paused = this.done = false;
-          this.m = new Match({ first: o.server, to: TO, ...(show ? { help: [{ style: true, feet: FEET.some }, {}] } : {}) });
+          this.m = new Match({ first: o.server, to: o.to, ...(show ? { help: [{ style: true, feet: FEET.some }, {}] } : {}) });
           this.m.score[0] = o.score[0];
           this.m.score[1] = o.score[1];
           this.brain = show ? new Human(this.m, 0, showing(PEOPLE[3]!, 0.5, 1), this.seed++) : new Brain(this.m, 0, who(0.16), this.seed++);
@@ -150,11 +150,29 @@ interface Trouble {
   /** Both play style shots whenever they can. */
   show?: boolean;
   rash?: number;
+  /** Somebody in the lobby keeps choosing other points to win. Each phone hears of it in its own time. */
+  fickle?: boolean;
   until?: (a: Phone, b: Phone, t: number) => boolean;
 }
-function play({ delay, jitter, seed, loss = 0, pauses = 0, cuts = 0, gaps = [], most = 1500, air, show, rash = 0, until }: Trouble) {
+function play({
+  delay,
+  jitter,
+  seed,
+  loss = 0,
+  pauses = 0,
+  cuts = 0,
+  gaps = [],
+  most = 1500,
+  air,
+  show,
+  rash = 0,
+  fickle,
+  until,
+}: Trouble) {
   const r = new Rng(seed),
     line = loop({ delay, jitter, loss, random: () => r.next() }),
+    mind = new Rng(seed + 5),
+    told: { at: number; to: number; d: Duel }[] = [],
     sky: { due: number; to: number; text: string }[] = [],
     hosts: (FastHost | null)[] = [null, null];
   let t = 0,
@@ -199,6 +217,11 @@ function play({ delay, jitter, seed, loss = 0, pauses = 0, cuts = 0, gaps = [], 
       wires.forEach((w, i) => w.meet(g, i === 0));
     }
     const was = both.map(x => (x.duel.playing && x.m!.phase === 'rally' && x.m!.hitter === 0 ? { ...x.m!.ball } : null));
+    if (fickle && mind.next() < 0.08 * STEP + (t < STEP ? 1 : 0)) {
+      const to = [3, 5, 7][Math.floor(mind.next() * 3)]!;
+      for (const x of both) told.push({ at: t + mind.next() * 3, to, d: x.duel });
+    }
+    for (let i = 0; i < told.length; i++) if (told[i]!.at <= t) told[i]!.d.plays(told.splice(i--, 1)[0]!.to);
     line.tick(t);
     wires.forEach(w => w.tick());
     for (let i = 0; i < sky.length; i++)
@@ -236,7 +259,13 @@ function agree(o: ReturnType<typeof play>, note: string) {
     `${note}: not finished after ${t.toFixed(0)} s, ${a.duel.score} against ${b.duel.score}, playing ${a.duel.playing} ${b.duel.playing}`,
   );
   assert.equal(a.over.at(-1)!.join(), mirror(b.over.at(-1)!.join()), note);
-  assert.ok(isOver(a.over.at(-1)!), note);
+  const to = (a.starts.at(-1) ?? b.starts.at(-1)!).to;
+  assert.ok(isOver(a.over.at(-1)!, to), note);
+  for (const x of [a, b])
+    assert.ok(
+      x.starts.every(s => s.to === to),
+      `${note}: a match keeps its length, ${JSON.stringify(x.starts)}`,
+    );
   assert.equal(a.over.length, 1, note);
   assert.equal(b.over.length, 1, note);
 }
@@ -413,10 +442,12 @@ test('what comes from another meeting, twice or as rubbish does no harm', () => 
 });
 
 test('pauses at the worst moments and broken lines never lose a point or stop the match for good', () => {
+  const lengths = new Set<number>();
   let holds = 0,
     again = 0;
   for (let seed = 1; seed <= 40; seed++) {
-    const o = play({ delay: 0.02 + (seed % 5) * 0.035, jitter: 0.02, seed: seed * 13, pauses: 0.05, cuts: 0.03, most: 3000 });
+    const o = play({ delay: 0.02 + (seed % 5) * 0.035, jitter: 0.02, seed: seed * 13, pauses: 0.05, cuts: 0.03, most: 3000, fickle: true });
+    lengths.add(o.a.starts.at(-1)!.to);
     agree(o, `seed ${seed * 13}`);
     holds += o.a.holds.length + o.b.holds.length;
     again += o.a.starts.length;
@@ -426,6 +457,7 @@ test('pauses at the worst moments and broken lines never lose a point or stop th
     assert.equal(A.at(-1)!.score, mirror(B.at(-1)!.score));
     for (const x of A) for (const y of B) if (x.score === mirror(y.score)) assert.notEqual(x.server, y.server);
   }
+  assert.equal(lengths.size, 3, 'played to 3, 5 and 7');
   assert.ok(holds > 100 && again > 150, `too little trouble to mean anything: ${holds} stops, ${again} starts`);
 });
 
@@ -460,6 +492,32 @@ test('a rematch starts from nil and the other one serves first', () => {
   assert.equal(b.starts[1]!.score, '0,0');
   assert.equal(a.starts[1]!.server, 1);
   assert.equal(b.starts[1]!.server, 0);
+});
+
+test('points to win: both begin with what the first of the two has heard, and a running match keeps its length', () => {
+  const o = pair(),
+    a = o.sit(0, 11),
+    b = o.sit(1, 12);
+  o.meet();
+  a.duel.plays(3);
+  b.duel.plays(7);
+  o.go(60, () => a.starts.length > 0 && b.starts.length > 0);
+  assert.deepEqual([a.starts[0]!.to, b.starts[0]!.to], [3, 3]);
+  a.duel.plays(7);
+  a.pause('pause');
+  o.go(900, () => a.done && b.done);
+  assert.ok(a.starts.length > 1 && a.starts.every(s => s.to === 3) && b.starts.every(s => s.to === 3));
+  assert.ok(Math.max(...a.over[0]!) < 7 && isOver(a.over[0]!, 3));
+  // One is ready for the next match already when somebody changes it.
+  a.duel.ready();
+  o.go(0.5, () => false);
+  a.duel.plays(5);
+  assert.equal(a.duel.mine, null, 'gets ready again');
+  a.duel.ready();
+  o.go(0.5, () => false);
+  b.duel.ready();
+  o.go(1, () => false);
+  assert.deepEqual([a.starts.at(-1)!.to, b.starts.at(-1)!.to, a.starts.at(-1)!.n], [5, 5, 1]);
 });
 
 test('the other hand, chosen between two matches, reaches the other phone and changes nothing else', () => {
@@ -776,7 +834,7 @@ test('nonsense from the line is dropped', () => {
   const ball = { x: 0, y: 1, z: 1.5, vx: 0, vy: 1, vz: -4, top: 0, side: 0 },
     hit = { k: 'hit', ball, shot: 'drive', grade: 'good', charge: 0, stretch: 0, rally: 3 },
     hi = { k: 'hi', v: VERSION, look: 'hero', hand: 1, e: 0, n: 0, score: [0, 0] },
-    st = { q: 1, e: 1, on: 'ready', n: 0, score: [0, 0] };
+    st = { q: 1, e: 1, on: 'ready', n: 0, score: [0, 0], to: 0, wish: 5 };
   for (const k of ['set', 'ping']) assert.ok(read({ k, t: 1, st }));
   assert.ok(read({ k: 'hold', why: 'lobby', st }));
   assert.deepEqual(read({ k: 'miss', why: 'early', shot: 'snake', way: -1 }), { k: 'miss', why: 'early', shot: 'snake', way: -1 });
@@ -818,6 +876,8 @@ test('nonsense from the line is dropped', () => {
     { k: 'set' },
     { k: 'set', st: { ...st, score: [0, '7'] } },
     { k: 'set', st: { ...st, on: 'bored' } },
+    { k: 'set', st: { ...st, to: 4 } },
+    { k: 'set', st: { ...st, wish: 0 } },
     { k: 'hold', st, why: 'lunch' },
     { k: 'ping', t: 1 },
     { k: 'ping', t: 1, st: { ...st, q: -1 } },
@@ -920,10 +980,11 @@ test('whatever both players do at the same time, the match always goes on once b
         line.cut();
         sit(r.next() < 0.5 ? 0 : 1);
         mendAt = t + 0.5;
-      }
+      } else if (k > 0.995) lives[r.next() < 0.5 ? 0 : 1]!.phone.duel.plays([3, 5, 7][Math.floor(r.next() * 3)]!);
     }
     for (let i = 0; i < 20 * 22; i++) tick();
     const [a, b] = lives.map(l => l.phone.duel) as [Duel, Duel];
+    assert.equal(a.to, b.to, `seed ${seed}: to ${a.to} and ${b.to}`);
     assert.ok(a.playing && b.playing, `seed ${seed}: ${a.playing} ${a.doing} ${!!a.mine} / ${b.playing} ${b.doing} ${!!b.mine}`);
   }
   assert.ok(both > 500, `${both} times both at once`);

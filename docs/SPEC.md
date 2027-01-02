@@ -231,6 +231,7 @@ A badge on the title page leads to it. What counts is in `src/profile.ts`, what 
 | ... on a serve or a ball of 60 km/h and more | 2 | | 2 / 3 |
 | ... on a smash | 2 | | 3 / 5 |
 | Goal of the day: easy / medium / hard / top | 40 / 70 / 100 / 130 | 15 / 25 / 35 / 50 | |
+| Respect from the other player after a match online, the first ten of a day | | 10 | |
 | Petting or feeding, the first five of a day | 5 | | |
 | The pet's week, n times a day on 5 days | 40 | 30 × n | |
 | New level | | 40 | |

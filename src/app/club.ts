@@ -82,6 +82,13 @@ export const codeFrom = (search: string) => {
   return /^[a-z0-9]{6,16}$/.test(c) ? c : null;
 };
 
+/** What this player looks like to others. */
+export interface Card {
+  look: string;
+  hand: 1 | -1;
+  /** What they call their pet. Only ever sent to a lobby. */
+  pet: string;
+}
 export interface Host extends Omit<Hooks, 'news'> {
   /** Something to show has changed. */ news(): void;
   /** Somebody else is opposite now, or nobody. */
@@ -105,7 +112,7 @@ export class Club {
   private pair = -1;
   private meet = -1;
   private host: Host;
-  private me: () => { look: string; hand: 1 | -1 };
+  private me: () => Card;
   private desk: () => string;
   private result: { n: number; won: boolean; score: readonly [number, number] } | null = null;
   private deafAt = 0;
@@ -118,27 +125,27 @@ export class Club {
   private askedAt = -1e9;
   private eager: (() => void)[] = [];
   /** The match that is being played, by its number, and whether "Play" was tapped. After a break of the line everything is reported again: something may have been lost with the old one. */
-  private running: { n: number; score: readonly [number, number] } | null = null;
+  private running: { n: number; score: readonly [number, number]; to: number } | null = null;
   private keen = false;
   /** Has gone back to the lobby in the middle of a match. */
   private out = false;
   private returned = false;
   /** What this player has just chosen for the lobby: shown at once, before the meeting place has confirmed it. */
-  private wish: { title?: string; arena?: string; at: number } | null = null;
+  private wish: { title?: string; arena?: string; to?: number; at: number } | null = null;
   private wishing: ReturnType<typeof setTimeout> | undefined;
 
   constructor(
     kind: 'lobby' | 'random',
     code: string | null,
     name: string,
-    me: () => { look: string; hand: 1 | -1 },
+    me: () => Card,
     host: Host,
     /** The number of this player's desk, or nothing. */ desk: () => string = () => '',
   ) {
     this.kind = kind;
     this.desk = desk;
     this.host = host;
-    this.me = me;
+    this.me = () => (kind === 'lobby' ? me() : { ...me(), pet: '' });
     this.code = kind === 'lobby' ? (code ?? newCode()) : null;
     this.view = {
       kind,
@@ -161,7 +168,7 @@ export class Club {
     const l = new Meeting(() =>
       this.kind === 'random' && !this.code
         ? `${MEET}/queue/anybody${VERSION}?key=${key()}`
-        : `${MEET}/${this.kind}/${this.code}?key=${key()}${make || this.kind === 'random' ? '&make=1' : ''}${this.kind === 'lobby' ? `&name=${encodeURIComponent(this.view.name)}${this.desk() ? `&desk=${this.desk()}` : ''}` : ''}&look=${this.me().look}&hand=${this.me().hand}`,
+        : `${MEET}/${this.kind}/${this.code}?key=${key()}${make || this.kind === 'random' ? '&make=1' : ''}${this.kind === 'lobby' ? `&name=${encodeURIComponent(this.view.name)}${this.desk() ? `&desk=${this.desk()}` : ''}` : ''}${this.kind === 'lobby' ? `&pet=${encodeURIComponent(this.me().pet)}` : ''}&look=${this.me().look}&hand=${this.me().hand}`,
     );
     l.onRoom = m => {
       if (l === this.line) this.told(m);
@@ -265,8 +272,8 @@ export class Club {
         people: r.people.map(p => ({ ...p, name: nick(this.code! + p.id) })),
       };
     if (this.wish && performance.now() - this.wish.at < 1500) {
-      const { title, arena } = this.wish;
-      r = { ...r, ...(title === undefined ? {} : { title }), ...(arena === undefined ? {} : { arena }) };
+      const { title, arena, to } = this.wish;
+      r = { ...r, ...(title === undefined ? {} : { title }), ...(arena === undefined ? {} : { arena }), ...(to ? { to } : {}) };
     }
     v.room = r;
     v.you = r.you;
@@ -300,6 +307,7 @@ export class Club {
       this.swap(foe);
     } else v.foe = foe;
     this.wire!.watched = r.eyes;
+    this.duel!.plays(r.to);
     if (this.result && r.rest) this.result = null;
     const met = foe.here && r.meet !== this.meet;
     if (met) {
@@ -344,7 +352,7 @@ export class Club {
   private report() {
     const r = this.running;
     if (this.result) this.tellResult();
-    else if (r && !this.out) this.begun(r.score, r.n);
+    else if (r && !this.out) this.begun(r.score, r.n, r.to);
     else if (this.keen) this.willing();
   }
   /** "Play" was tapped: the others see that it will begin. */
@@ -354,10 +362,10 @@ export class Club {
     this.tell('ready', { on });
   }
   /** Match number n is on. In every other one the other player serves first. */
-  begun(score: readonly [number, number], n: number) {
-    this.running = { n, score: [score[0], score[1]] };
+  begun(score: readonly [number, number], n: number, to: number) {
+    this.running = { n, score: [score[0], score[1]], to };
     this.result = null;
-    this.tell('start', { n, first: n % 2, ...this.me() });
+    this.tell('start', { n, first: n % 2, points: to, ...this.me() });
     this.scored(score);
   }
   scored(s: readonly [number, number]) {
@@ -378,21 +386,33 @@ export class Club {
   emote(what: number) {
     this.line.send({ to: 'emote', what });
   }
-  /** Whoever opened the lobby chooses its name and its arena. */
-  furnish(o: { title?: string; arena?: string }) {
+  /** Whoever is in control chooses the lobby's name, its arena and the points to win. */
+  furnish(o: { title?: string; arena?: string; to?: number }) {
     const v = this.view;
     if (!v.room || v.room.host !== v.you) return;
     this.wish = { ...(this.wish && performance.now() - this.wish.at < 1500 ? this.wish : {}), ...o, at: performance.now() };
     v.room = { ...v.room, ...o };
     clearTimeout(this.wishing);
     this.wishing = setTimeout(() => {
-      if (this.wish) this.line.send({ to: 'house', title: this.wish.title, arena: this.wish.arena });
+      if (this.wish) this.line.send({ to: 'house', title: this.wish.title, arena: this.wish.arena, points: this.wish.to });
     }, 250);
     this.host.news();
   }
   /** Would like to be friends with somebody in the lobby, or says yes to them. */
   befriend(who: string, key: string) {
     this.line.send({ to: 'friend', who, desk: key });
+  }
+  /** Hands the lobby to somebody else in it. */
+  handOver(who: string) {
+    this.line.send({ to: 'control', who });
+  }
+  /** Respect for the other player of match n of this lobby. */
+  respect(n: number) {
+    this.line.send({ to: 'respect', n });
+  }
+  /** Respect from somebody else is booked. */
+  took(id: string) {
+    this.line.send({ to: 'took', id });
   }
   refuse(who: string) {
     this.line.send({ to: 'nofriend', who });
@@ -417,7 +437,7 @@ export class Club {
   /** Another outfit, the other hand or a new level. */
   wears() {
     const me = this.me(),
-      is = me.look + me.hand;
+      is = [me.look, me.hand, me.pet].join();
     if (is === this.worn) return;
     this.worn = is;
     this.line.send({ to: 'wear', ...me });

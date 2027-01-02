@@ -1,7 +1,7 @@
 // A match against a friend. Nothing may stop it on one phone only: whatever halts it goes through the duel, so that both stop.
 import { writing } from './keyboard.ts';
 import type { Side } from '../core/constants.ts';
-import { Match, TO } from '../core/match.ts';
+import { Match } from '../core/match.ts';
 import type { Wait } from './store.ts';
 import { stayAwake } from '../input/controls.ts';
 import { PLACES } from '../render/places.ts';
@@ -121,13 +121,13 @@ export class Bout {
   }
 
   /** Both are ready: here we go, from the score on which both agree. */
-  startOnline(o: { n: number; score: [number, number]; server: Side }): Match {
+  startOnline(o: { n: number; score: [number, number]; server: Side; to: number }): Match {
     this.game.clear();
     this.dress();
     const d = this.game.club!.duel!,
       m = (this.game.match = new Match({
         first: o.server,
-        to: TO,
+        to: o.to,
         help: [this.game.lobby.even(), {}],
         hands: [this.game.hand, d.other?.hand ?? 1],
       }));
@@ -139,7 +139,7 @@ export class Bout {
     this.game.idle.begin();
     this.game.controls.playing = true;
     this.game.world.arena.score(o.score[0], o.score[1]);
-    this.game.club!.begun(o.score, o.n);
+    this.game.club!.begun(o.score, o.n, o.to);
     this.haltedAt = -1;
     this.game.buzz(20);
     this.game.ui.set({

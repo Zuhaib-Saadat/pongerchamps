@@ -1,7 +1,9 @@
 // The line to the place where phones meet (meet/worker.ts). Repairs itself: phones lose their connection all the time, and browsers
 // cut it while the player is in another app sending the invitation.
+import { TO } from '../core/match.ts';
 import { pack } from './hello.ts';
 import type { Link } from './link.ts';
+import { isLength } from './online.ts';
 
 export interface PersonView {
   id: string;
@@ -14,6 +16,8 @@ export interface PersonView {
   /** What they wear and their level, as the code of wardrobe.ts, and their hand. */
   look: string;
   hand: 1 | -1;
+  /** What they call their pet, or nothing. */
+  pet: string;
   /** What friends know them by. Empty: they have no friends yet. */
   desk: string;
 }
@@ -42,6 +46,12 @@ export interface RoomView {
   host: string;
   title: string;
   arena: string;
+  /** Points to win: in the next match, and in the running one. */
+  to: number;
+  plays: number;
+  /** Respect from others that this phone has not booked yet, and the last match for which this player has given theirs. */
+  thanks: { id: string; name: string }[];
+  thanked: number;
   last: LastView | null;
   /** Who asks you to be friends, whom you have asked, and who has become your friend in this lobby. */
   asks: string[];
@@ -90,6 +100,8 @@ const obj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' 
   int = (x: unknown) => (Number.isInteger(x) && Math.abs(x as number) < 1e9 ? (x as number) : 0);
 const two = (x: unknown): [number, number] => (Array.isArray(x) ? [int(x[0]), int(x[1])] : [0, 0]);
 
+const points = (x: unknown): number => (isLength(x) ? x : TO);
+
 const ids = (x: unknown): string[] =>
   Array.isArray(x) ? x.slice(0, 20).filter((s): s is string => typeof s === 'string' && s.length < 20) : [];
 
@@ -118,6 +130,14 @@ export function hear(m: unknown): FromRoom | null {
         host: str(m.host, 20),
         title: str(m.title, 24),
         arena: str(m.arena, 16) || 'mix',
+        to: points(m.to),
+        plays: points(m.plays),
+        thanks: (Array.isArray(m.thanks) ? m.thanks : [])
+          .slice(0, 20)
+          .filter(obj)
+          .map(t => ({ id: str(t.id, 60), name: str(t.name, 20) }))
+          .filter(t => t.id),
+        thanked: int(m.thanked),
         last: l && {
           n: int(l.n),
           won: str(l.won, 20),
@@ -140,6 +160,7 @@ export function hear(m: unknown): FromRoom | null {
             wins: int(p.wins),
             look: str(p.look, 40),
             hand: p.hand === -1 ? (-1 as const) : (1 as const),
+            pet: str(p.pet, 12),
             desk: /^[a-f0-9]{32}$/.test(str(p.desk, 40)) ? str(p.desk, 32) : '',
           })),
       };

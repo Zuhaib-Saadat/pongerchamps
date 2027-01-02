@@ -9,7 +9,7 @@ import type { GameEvent, Match } from '../core/match.ts';
 import { isStyle, type Grade, type ShotKind } from '../core/shots.ts';
 
 /** Goes up whenever two different versions could no longer play each other. */
-export const VERSION = 9;
+export const VERSION = 10;
 const SHOTS: readonly string[] = [
     'drive',
     'curve',
@@ -46,10 +46,16 @@ export interface State {
   on: Doing;
   n: number;
   score: Tally;
+  /** Points to win in match n, or 0 as long as it has not begun. wish: what this phone would begin it with. */
+  to: number;
+  wish: number;
 }
+/** What a match may be played to. */
+export const POINTS = [3, 5, 7] as const;
+export const isLength = (x: unknown): x is number => (POINTS as readonly unknown[]).includes(x);
 /** Belongs to the meeting: who is there, who is ready, who needs a moment. */
 export type Talk =
-  | { k: 'hi'; v: number; look: string; hand: 1 | -1; e: number; n: number; score: Tally }
+  | { k: 'hi'; v: number; look: string; hand: 1 | -1; e: number; n: number; score: Tally; to: number }
   | { k: 'set'; st: State }
   | { k: 'hold'; st: State; why: 'pause' | 'away' | 'lobby' | 'sync' }
   | { k: 'ping'; t: number; st: State }
@@ -77,7 +83,10 @@ export function read(x: unknown): Heard | Talk | null {
       e = whole(s.e, 1e9),
       n = whole(s.n, 1e6),
       score = tally(s.score);
-    return q === null || e === null || n === null || !score || !one(s.on, DOING) ? null : { q, e, on: s.on as Doing, n, score };
+    if ((s.to !== 0 && !isLength(s.to)) || !isLength(s.wish)) return null;
+    return q === null || e === null || n === null || !score || !one(s.on, DOING)
+      ? null
+      : { q, e, on: s.on as Doing, n, score, to: s.to, wish: s.wish };
   };
   switch (o.k) {
     case 'toss':
@@ -143,10 +152,10 @@ export function read(x: unknown): Heard | Talk | null {
         e = whole(o.e, 1e9),
         n = whole(o.n, 1e6),
         s = tally(o.score);
-      if (v !== null && v !== VERSION) return { k: 'hi', v, look: '', hand: 1, e: 0, n: 0, score: [0, 0] };
+      if (v !== null && v !== VERSION) return { k: 'hi', v, look: '', hand: 1, e: 0, n: 0, score: [0, 0], to: 0 };
       return v === null || e === null || n === null || !s || typeof o.look !== 'string' || (o.hand !== 1 && o.hand !== -1)
         ? null
-        : { k: 'hi', v, look: o.look.slice(0, 40), hand: o.hand, e, n, score: s };
+        : { k: 'hi', v, look: o.look.slice(0, 40), hand: o.hand, e, n, score: s, to: isLength(o.to) ? o.to : 0 };
     }
     case 'set': {
       const st = state(o.st);

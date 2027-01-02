@@ -6,6 +6,8 @@ import type { Result } from './store.ts';
 import { PLACES, type PlaceId } from '../render/places.ts';
 import type { RoomView } from '../net/meeting.ts';
 import { RIVALS, type Rival } from '../roster.ts';
+import { dayOf } from '../profile.ts';
+import { THANKS } from './save.ts';
 import { later, look, petOf, read, write } from '../wardrobe.ts';
 import type { Game } from '../game.ts';
 
@@ -95,6 +97,8 @@ export class Lobby {
             this.game.ui.set({ club: c.now });
             this.game.company.greet();
             this.game.stands.fans();
+            this.honour();
+            this.inControl();
             this.lounge();
           }
         },
@@ -137,11 +141,62 @@ export class Lobby {
     this.game.club?.wears();
     this.game.demo();
     this.game.ui.set({ screen: 'lobby', result });
+    this.honour();
     this.lounge();
   }
-  furnish(o: { title?: string; arena?: string }) {
+  furnish(o: { title?: string; arena?: string; to?: number }) {
     this.game.sound.click('soft');
     this.game.club?.furnish(o);
+  }
+
+  /** Hands the lobby to somebody else in it. */
+  handOver(who: string) {
+    this.game.sound.click('yes');
+    this.game.club?.handOver(who);
+  }
+  /** Who was in control when this player last looked. */
+  private held = '';
+  private inControl() {
+    const r = this.game.club?.room;
+    if (!r) {
+      this.held = '';
+      return;
+    }
+    if (this.held && this.held !== r.host && r.host === r.you) {
+      this.game.sound.click('yes');
+      this.game.ui.set({ met: { text: "You're in control of the lobby now", ok: true } });
+    }
+    this.held = r.host;
+  }
+
+  /** Respect for the other player of the last match. */
+  respect() {
+    const r = this.game.club?.room;
+    if (!r?.last) return;
+    this.game.sound.click('yes');
+    this.game.club!.respect(r.last.n);
+  }
+  /** Books the Respect that others have given, once each. The meeting place tells it again until this phone has said that it is saved. */
+  private honour() {
+    const c = this.game.club,
+      u = this.game.ui.get(),
+      { saved } = this.game;
+    if (!c?.room?.thanks.length || (u.mode === 'friend' && u.screen === 'play')) return;
+    const today = dayOf(new Date());
+    this.game.sync();
+    for (const t of c.room.thanks) {
+      const book = saved.respect;
+      if (!book.ids.includes(t.id)) {
+        if (book.day !== today) Object.assign(book, { day: today, n: 0 });
+        const coins = this.game.me.honoured(book.n);
+        if (coins) book.n++;
+        book.ids = [...book.ids, t.id].slice(-THANKS);
+        this.game.save();
+        this.game.sound.goal();
+        this.game.ui.set({ met: { text: `${t.name || 'They'} gave you Respect!${coins ? ` +${coins} coins` : ''}`, ok: true } });
+      }
+      c.took(t.id);
+    }
   }
 
   /** Where the next match of a lobby is played: where its host wants it, or somewhere else every time. The same place on all phones. */

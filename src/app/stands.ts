@@ -97,7 +97,12 @@ export class Stands {
     this.game.still = true;
     this.game.bout.hall(r);
     this.game.lobby.facing = [a.id, b.id];
-    this.game.match = s.begin({ score: r.started ? r.score : [0, 0], first: r.first, hands: [a.hand, b.hand] });
+    this.game.match = s.begin({
+      score: r.started ? r.score : [0, 0],
+      first: r.first,
+      hands: [a.hand, b.hand],
+      to: r.started ? r.plays : r.to,
+    });
     this.game.match.drain();
     this.robe();
     this.game.world.arena.score(this.game.match.score[0], this.game.match.score[1]);
@@ -148,7 +153,7 @@ export class Stands {
       this.game.clear();
       s.go = r.go;
       const [a, b] = r.people;
-      this.game.match = s.begin({ score: r.score, first: r.first, hands: [a!.hand, b!.hand] });
+      this.game.match = s.begin({ score: r.score, first: r.first, hands: [a!.hand, b!.hand], to: r.plays });
       this.robe();
       this.game.acc = 0;
       this.game.world.arena.score(r.score[0], r.score[1]);
@@ -311,11 +316,14 @@ export class Stands {
   }
   private tags = new Map<HTMLElement, Side>();
   follow() {
-    for (const [el, side] of this.tags) {
-      const p = this.game.world.petFoot(side);
-      el.style.transform = p ? `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translateX(-50%)` : 'translateX(-200vmax)';
-    }
     const { width } = this.game.controls;
+    for (const [el, side] of this.tags) {
+      const p = this.game.world.petFoot(side),
+        half = el.offsetWidth / 2;
+      // A long name moves in from the edge. A pet that is out of the picture takes its name along.
+      const x = p && (p.x < -half || p.x > width + half ? p.x : clamp(p.x, half + 3, width - half - 3));
+      el.style.transform = p ? `translate(${(x! - half).toFixed(1)}px, ${p.y.toFixed(1)}px)` : 'translateX(-200vmax)';
+    }
     for (const [el, who] of this.pins) {
       const p = this.game.world.over(who),
         half = el.offsetWidth / 2,

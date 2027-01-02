@@ -145,6 +145,7 @@ export interface Ui {
     | 'data'
     | 'scores'
     | 'friends'
+    | 'control'
     | null;
   mode: 'demo' | 'match' | 'rally' | 'lesson' | 'friend' | 'watch';
   /** The phone does not let the game save anything, and the player has not been told yet. */ unkept: boolean;

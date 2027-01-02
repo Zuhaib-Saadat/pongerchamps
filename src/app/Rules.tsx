@@ -8,7 +8,7 @@ import { CARE, REST } from '../care.ts';
 import { FAST, MOST, PAY, PLANS, TIMES, WORTH, kmh, step, type Answered } from '../profile.ts';
 import { RIVALS, STAR } from '../roster.ts';
 import { PETS } from '../render/pets.ts';
-import { AddFriend, Stars } from './icons.tsx';
+import { AddFriend, Stars, Key } from './icons.tsx';
 import { Coins, Style } from './parts.tsx';
 
 const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
@@ -255,13 +255,24 @@ const PAGES: readonly [string, () => ReactNode][] = [
           Open a lobby under Play online and send the link to your friends. Up to eight people fit in. Online play is for players aged{' '}
           {ONLINE_FROM} and over.
         </p>
-        <p>Two of you play to {TO} while the others watch from the stands. The winner stays at the table and the next in line comes up.</p>
+        <p>
+          Two of you play while the others watch from the stands. The winner stays at the table and the next in line comes up. A match goes
+          to {TO} points, but you can change that to 3 or 7.
+        </p>
         <p>
           Tap <AddFriend /> next to somebody's name in a lobby to add them as a friend. Once they say yes, you can invite each other under
           Play online without sending a link. You also see each other's high scores.
         </p>
         <p>If a friend isn't in the game right now, send them the link.</p>
-        <p>Whoever opened the lobby picks its name and the arena. You get XP, coins and style points here too, and your goals count.</p>
+        <p>
+          Whoever opened the lobby picks its name, the arena and the points. Tap the <Key /> next to your name to give control to somebody
+          else. If it isn't you, just ask in the chat.
+        </p>
+        <p>
+          After a match you can give the other player Respect. It costs you nothing and they get {PAY.respect} coins, for up to{' '}
+          {PAY.respects} Respects a day.
+        </p>
+        <p>You get XP, coins and style points here too, and your goals count. Your friends can see what you've called your pet.</p>
       </>
     ),
   ],

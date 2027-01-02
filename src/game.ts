@@ -266,7 +266,7 @@ export class Game {
     }
   }
   /** Another tab of the game has saved something. It counts in this one as well, or this one would overwrite it with what it still remembers. */
-  private sync() {
+  sync() {
     if (this.unsaved || !elsewhere()) return;
     Object.assign(this.saved, load());
     this.me.me = this.saved.me;
@@ -343,7 +343,7 @@ export class Game {
   }
   /** What friends see of this player. */
   get card() {
-    return { look: write(this.outfit, this.me.level), hand: this.hand };
+    return { look: write(this.outfit, this.me.level), hand: this.hand, pet: this.fitting.petName };
   }
   get hand(): 1 | -1 {
     return this.saved.settings.hand === 'left' ? -1 : 1;

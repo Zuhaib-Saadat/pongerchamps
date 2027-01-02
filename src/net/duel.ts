@@ -24,12 +24,19 @@ export const serverAt = (score: readonly [number, number], first: Side, to = TO)
   return ((first + (s < 2 * (to - 1) ? Math.floor(s / 2) : s)) % 2) as Side;
 };
 
+/** What a phone is ready for. */
+interface Terms {
+  n: number;
+  score: Tally;
+  to: number;
+  wish: number;
+}
 export type Why = 'pause' | 'away' | 'lobby' | 'sync' | 'silent' | 'lost';
 /** Why a player cannot get ready right now: paused, another app, or not at the table. */
 export type Busy = 'pause' | 'away' | 'lobby';
 export interface Hooks {
   /** Both are ready. The new match for `play` has to be made right now. */
-  start(o: { n: number; score: Tally; server: Side }): Match;
+  start(o: { n: number; score: Tally; server: Side; to: number }): Match;
   /** Play has stopped. Nothing goes on until `ready` was called again. */
   held(why: Why): void;
   /** The match had already ended over there, before the line broke. */
@@ -59,11 +66,15 @@ export class Duel {
   /** The match number, 0 for the first one, and its score. */
   n = 0;
   score: Tally = [0, 0];
+  /** Points to win in match n. It is fixed when that match begins, and 0 until then. */
+  to = 0;
+  /** What the next match should be played to. Of the two who play, seat 0 has the say, so both begin with the same number. */
+  private wish = TO;
   /** Seat 0 serves first in the first match, seat 1 in the second. Given out where the two meet. */
   seat: Side = 0;
   /** This phone has said that it is ready; the other one has. */
-  mine: { n: number; score: Tally } | null = null;
-  theirs: { n: number; score: Tally } | null = null;
+  mine: Terms | null = null;
+  theirs: Terms | null = null;
   private e = 0;
   private begun = false;
   private busy: Busy | null = null;
@@ -111,7 +122,7 @@ export class Duel {
     this.hooks.news();
   }
   private greet() {
-    this.say({ k: 'hi', v: VERSION, look: this.me.look, hand: this.me.hand, e: this.e, n: this.n, score: this.tally() });
+    this.say({ k: 'hi', v: VERSION, look: this.me.look, hand: this.me.hand, e: this.e, n: this.n, score: this.tally(), to: this.to });
   }
   /** Another racket or the other hand, chosen while no ball is in play: the other phone hears it as another greeting. */
   dressed(me: { look: string; hand: 1 | -1 }) {
@@ -133,12 +144,13 @@ export class Duel {
   /** The phone is in the hand and the thumb is free. After the end of a match this asks for a rematch. */
   ready() {
     if (!this.other || this.gap || this.playing || this.mine) return;
-    if (isOver(this.score)) {
+    if (this.ended()) {
       this.n++;
       this.score = [0, 0];
+      this.to = 0;
     }
     this.busy = null;
-    this.mine = { n: this.n, score: this.tally() };
+    this.mine = { n: this.n, score: this.tally(), to: this.to, wish: this.wish };
     this.say({ k: 'set', st: this.state() });
     this.begin();
   }
@@ -162,11 +174,22 @@ export class Duel {
     this.nextPing = 0;
   }
 
+  private ended(score: readonly [number, number] = this.score) {
+    return isOver(score, this.to || TO);
+  }
+  /** What the lobby plays to now. It counts from the next match. Whoever is ready for one that has not begun gets ready again. */
+  plays(to: number) {
+    if (to === this.wish) return;
+    this.wish = to;
+    if (this.seat === 0 && this.mine && !this.mine.to && !this.playing) this.hold('sync');
+  }
+
   private get doingNow(): Doing {
-    return this.playing ? 'play' : this.mine ? 'ready' : this.begun && isOver(this.score) ? 'over' : (this.busy ?? 'here');
+    return this.playing ? 'play' : this.mine ? 'ready' : this.begun && this.ended() ? 'over' : (this.busy ?? 'here');
   }
   private state(): State {
-    return { q: ++this.q, e: this.e, on: this.doingNow, n: this.n, score: this.tally() };
+    // Once this phone has said what it is ready for, that stands.
+    return { q: ++this.q, e: this.e, on: this.doingNow, n: this.n, score: this.tally(), to: this.to, wish: this.mine?.wish ?? this.wish };
   }
   /** Seconds in which both could play and this one is ready, but nothing happens. */
   get stalled() {
@@ -186,7 +209,7 @@ export class Duel {
 
   /** In the middle of a match that stands still. */
   private get stopped() {
-    return this.begun && !this.playing && !isOver(this.score);
+    return this.begun && !this.playing && !this.ended();
   }
   /** Seconds since they were last heard. */
   get silence() {
@@ -214,15 +237,17 @@ export class Duel {
       of = [a.n === n ? a.score : [0, 0], b.n === n ? [b.score[1], b.score[0]] : [0, 0]] as const;
     this.n = n;
     this.score = [Math.max(of[0][0]!, of[1][0]!), Math.max(of[0][1]!, of[1][1]!)];
+    // A match that has begun on either phone keeps its length.
+    this.to = (a.n === n && a.to) || (b.n === n && b.to) || (this.seat === 0 ? a : b).wish;
     this.mine = this.theirs = null;
     const first = (n % 2) as Side,
       seats: Tally = this.seat === 0 ? this.score : [this.score[1], this.score[0]],
-      server = (serverAt(seats, first) === this.seat ? 0 : 1) as Side;
-    if (isOver(this.score)) return this.hooks.finish([...this.score]);
+      server = (serverAt(seats, first, this.to) === this.seat ? 0 : 1) as Side;
+    if (this.ended()) return this.hooks.finish([...this.score]);
     this.playing = this.begun = true;
     this.nextPing = 0;
     this.heard = this.now();
-    const m = (this.m = this.hooks.start({ n, score: [...this.score], server }));
+    const m = (this.m = this.hooks.start({ n, score: [...this.score], server, to: this.to }));
     this.net = new Online(m, x => this.say(x), this.now);
     this.net.trip = this.lag;
   }
@@ -272,9 +297,9 @@ export class Duel {
     if (!isTalk(msg)) {
       if (this.playing) this.net!.hear(msg);
       // A point that was decided over there just when this phone stopped.
-      else if (msg.k === 'score' && this.begun && !isOver(this.score)) {
+      else if (msg.k === 'score' && this.begun && !this.ended()) {
         this.score = [Math.max(this.score[0], msg.score[1]), Math.max(this.score[1], msg.score[0])];
-        if (isOver(this.score)) this.hooks.finish([...this.score]);
+        if (this.ended()) this.hooks.finish([...this.score]);
       }
       return;
     }
@@ -287,13 +312,15 @@ export class Duel {
         const mine = this.tally();
         if (msg.n === this.n) {
           const s: Tally = [Math.max(mine[0], msg.score[1]), Math.max(mine[1], msg.score[0])];
-          if (!isOver(s)) this.score = s;
+          this.to ||= msg.to;
+          if (!this.ended(s)) this.score = s;
           else if (!this.begun) {
             this.n++;
             this.score = [0, 0];
+            this.to = 0;
           } // came in when the match was over: ready for the next one
           else {
-            const known = isOver(mine);
+            const known = this.ended(mine);
             this.score = s;
             if (!known) this.hooks.finish([...s]);
           }
@@ -339,10 +366,14 @@ export class Duel {
       this.theirs = null; // they have not heard of the last interruption yet, but will within a second
     else if (this.playing) {
       if (s.on === 'here' || why !== 'sync') this.stop(why);
-      else if (s.on === 'ready' && s.n > this.n) this.theirs = { n: s.n, score: s.score };
+      else if (s.on === 'ready' && s.n > this.n) this.theirs = { n: s.n, score: s.score, to: s.to, wish: s.wish };
     } // they stand still, or already wish for a rematch
     // Who plays was ready before: that word has been overtaken. An old match that is still on over there does not count for the next one.
-    else this.theirs = s.on === 'ready' || (s.on === 'play' && this.mine && s.n >= this.mine.n) ? { n: s.n, score: s.score } : null;
+    else
+      this.theirs =
+        s.on === 'ready' || (s.on === 'play' && this.mine && s.n >= this.mine.n)
+          ? { n: s.n, score: s.score, to: s.to, wish: s.wish }
+          : null;
     if (this.mine && this.theirs) this.begin();
     if (was !== this.doing + !!this.theirs) this.hooks.news();
   }

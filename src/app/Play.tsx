@@ -144,6 +144,7 @@ export function Hud({ game }: P) {
         </div>
       )}
       <PetName game={game} name={game.fitting.petName} side={0} />
+      {mode === 'friend' && <PetName game={game} name={u.club?.foe?.pet ?? ''} side={1} />}
       {u.bubble && <Speech key={u.bubble.id} game={game} b={u.bubble} />}
       <Quips game={game} />
       {u.tray && !u.panel ? (

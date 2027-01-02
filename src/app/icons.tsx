@@ -120,6 +120,13 @@ export const Crown = () => (
     <rect x="4.6" y="19.2" width="14.8" height="2.4" rx="1.2" fill="currentColor" />
   </svg>
 );
+/** Whoever has the keys to the lobby is in control of it. */
+export const Key = () => (
+  <svg viewBox="0 0 24 24" className="key" aria-hidden>
+    <circle cx="8" cy="8" r="4.6" fill="none" stroke="currentColor" strokeWidth="3.2" />
+    <path d="M11.4 11.4 20 20M16.4 16.4l2.6-2.6" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" fill="none" />
+  </svg>
+);
 /** Everything there is to say: a speech bubble with a smile. */
 export const Smile = () => (
   <svg viewBox="0 0 24 24" className="smile" aria-hidden>

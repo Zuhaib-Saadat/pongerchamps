@@ -69,8 +69,9 @@ export function DataPanel({ game }: P) {
         {game.online && (
           <>
             <p>
-              In a lobby the others see your name, outfit and level. While you play a friend, your phones connect directly if they can, so
-              your friend's phone can see your internet address. The lobby is deleted an hour after everybody has left.
+              In a lobby the others see your name, outfit, level and what you've called your pet. While you play a friend, your phones
+              connect directly if they can, so your friend's phone can see your internet address. The lobby is deleted an hour after
+              everybody has left.
             </p>
             <p>
               Once you add a friend, your name, outfit, high scores and friends list are saved online, so that your friends can see how
