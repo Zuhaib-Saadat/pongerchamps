@@ -26,10 +26,11 @@ const Rows = ({ of }: { of: readonly (readonly [string, ReactNode])[] }) => (
   </dl>
 );
 
-const Pay = ({ xp = 0, coins = 0 }: { xp?: number; coins?: number }) => (
+const Pay = ({ xp = 0, coins = 0, style = 0 }: { xp?: number; coins?: number; style?: number }) => (
   <>
     {xp > 0 && <span>{xp} XP</span>}
     {coins > 0 && <Coins n={coins} />}
+    {style > 0 && <Style n={style} />}
   </>
 );
 
@@ -60,6 +61,11 @@ const PAGES: readonly [string, () => ReactNode][] = [
           ]}
         />
         <p>You can play everybody again as often as you like. Your best result counts.</p>
+        <p>
+          Beat all {say(RIVALS.length)} and you're the National Champion. You get the title, a sash, a cap and a move with the trophy, and
+          on top of that:
+        </p>
+        <Rows of={[['National Champion, once', <Pay {...PAY.crown} />]]} />
       </>
     ),
   ],

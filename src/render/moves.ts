@@ -33,7 +33,8 @@ export type Act =
   | 'laugh'
   | 'lasso'
   | 'chicken'
-  | 'flex';
+  | 'flex'
+  | 'trophy';
 
 /** b: middle of the blade. n: the way the hitting side faces. u: from the hand to the blade. off: the other hand. */
 export interface Pose {
@@ -903,6 +904,29 @@ const lasso: Move = {
   ],
 };
 
+/** The trophy goes from side to side over the head, in the hand without the racket, and the body swings along. */
+const CUP = (i: number) => {
+  const s = i % 2 ? 1 : -1,
+    hop = i % 4 > 1;
+  return at([0.42, hop ? 1.16 : 1.02, -0.16], [0.25, 0.95, -0.15], [s > 0 ? -0.08 : -0.5, s > 0 ? 1.37 : 1.25, -0.12], {
+    n: [0, 0.1, -1],
+    sway: 0.05 * s,
+    roll: -0.09 * s,
+    yaw: 0.14 * s,
+    low: hop ? 0.03 : 0.09,
+    jump: hop ? 0.05 : 0,
+    l: [-0.05, s > 0 ? 0.06 : 0, 0],
+    r: [0.05, s < 0 ? 0.06 : 0, 0],
+    toe: [0.3, 0.3],
+    head: [0.12 * s, 0.14, 0.07 * s],
+  });
+};
+const trophy: Move = {
+  beat: 0.3,
+  again: 1,
+  keys: [k(0, READY), ...Array.from({ length: 9 }, (_, i) => k(i + 1, CUP(i % 8), 'smooth', i % 4 === 3 ? 'laugh' : 'happy'))],
+};
+
 /** Hands in the armpits, elbows flapping, and the head pecks. */
 const HEN = (i: number) => {
   const up = i % 2,
@@ -992,6 +1016,7 @@ export const MOVES: Record<Exclude<Act, 'none'>, Move> = {
   lasso,
   chicken,
   flex,
+  trophy,
 };
 
 /** Where the body is this many seconds into a move. Gives the face that goes with it, or null. */

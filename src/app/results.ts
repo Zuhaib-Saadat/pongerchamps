@@ -13,7 +13,7 @@ export class Results {
   /** Closes an advert before its end. */
   private shut: () => void = () => {};
   /** What the match or run that is just over has brought. Empty while it is going on. */
-  booked: Pick<Result, 'run' | 'haul' | 'won' | 'mode' | 'stars' | 'newStars' | 'unlocked' | 'racket'> | null = null;
+  booked: (Pick<Result, 'run' | 'haul' | 'won' | 'mode' | 'stars' | 'newStars' | 'unlocked' | 'racket'> & { crown: boolean }) | null = null;
 
   constructor(game: Game) {
     this.game = game;
@@ -64,6 +64,7 @@ export class Results {
       mode = u.mode === 'demo' || u.mode === 'watch' ? 'match' : u.mode,
       told = this.game.rewards.news.length;
     let stars = 0,
+      crown = false,
       newStars = false,
       unlocked: Rival | null = null,
       racket: Rival | null = null;
@@ -78,7 +79,12 @@ export class Results {
       }
       newStars = stars > had;
       this.game.saved.stars[this.game.rival.id] = Math.max(had, stars);
-      if (this.game.rival.id === 'grand') this.game.rewards.entitled('stars', had, stars);
+      if (this.game.rival.id === 'grand') {
+        this.game.rewards.entitled('stars', had, stars);
+        const l = this.game.me.crown();
+        crown = l.length > 0;
+        this.game.rewards.earn(l);
+      }
     }
     if (mode !== 'lesson')
       this.game.rewards.earn(
@@ -94,6 +100,7 @@ export class Results {
       newStars,
       unlocked,
       racket,
+      crown,
     };
     this.game.save();
     return this.booked;
@@ -101,7 +108,7 @@ export class Results {
   finish() {
     this.game.commentary.learnLag();
     const b = this.book(),
-      { run, haul, mode, stars } = b,
+      { run } = b,
       n = this.game.commentary.stats,
       m = this.game.match,
       won = m.score[0] > m.score[1];
@@ -111,8 +118,6 @@ export class Results {
     this.game.rewards.news.length = 0;
     if (run) this.game.still = false;
     const off = n.off.length ? n.off.reduce((a, b) => a + b, 0) / n.off.length : 0;
-    // In a lobby everybody comes back to it: there it says who won and who is next.
-    const lobby = mode === 'friend' && this.game.club?.kind === 'lobby';
     const result: Result = {
       ...b,
       flair: this.game.flair,
@@ -125,6 +130,17 @@ export class Results {
       timing: Math.round(off * 1000),
       titles: [...this.game.rewards.titles],
     };
+    if (b.crown) {
+      this.game.save();
+      return this.game.tale.crown(() => this.card(result, won));
+    }
+    this.card(result, won);
+  }
+  /** The card at the end. */
+  private card(result: Result, won: boolean) {
+    const { run, haul, mode, stars } = result,
+      // In a lobby everybody comes back to it: there it says who won and who is next.
+      lobby = mode === 'friend' && this.game.club?.kind === 'lobby';
     if (run) {
       if (run.record) this.game.world.joy(0, 99);
       else this.game.world.cast[0]!.play('pump', 99);
@@ -153,6 +169,7 @@ export class Results {
     this.game.save();
     this.game.ui.set({
       screen: 'result',
+      mode,
       zone: null,
       note: null,
       quick: null,

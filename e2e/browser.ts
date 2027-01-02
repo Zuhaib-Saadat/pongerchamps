@@ -10,6 +10,7 @@ const text = (f: string) => readFileSync(new URL(f, import.meta.url), 'utf8');
 export const KNOWN = {
   born: { y: 1996, m: 5 },
   learned: true,
+  told: { park: true },
   played: 5,
   seen: { high: 9, short: 9, zone: 9, trick: 99, turn: 9, snake: 9 },
 };

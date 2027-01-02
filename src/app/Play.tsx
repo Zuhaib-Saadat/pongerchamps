@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { heat } from '../core/heat.ts';
 import type { Game } from '../game.ts';
 import { points } from './calls.ts';
-import { EMOTES, PAGES } from '../emotes.ts';
+import { EMOTES, PAGES, TROPHY } from '../emotes.ts';
 import { Ball, Crown, Level, Move, Pause, Smile, Thumb } from './icons.tsx';
 import { Plate, PlateArt, fit } from './plates.tsx';
 import { useUi, type RunView, type Ui } from './store.ts';
@@ -245,26 +245,28 @@ function Tray({ game }: P) {
         </button>
       </nav>
       <div className={`all ${id}`} key={id}>
-        {page.all.map((n, i) => {
-          const e = EMOTES.get(n)!;
-          return (
-            <button
-              type="button"
-              key={n}
-              className={e.kind === 'word' ? 'word' : undefined}
-              aria-label={e.text}
-              onClick={() => game.chatter.emote(n)}
-            >
-              {e.kind === 'word' ? e.text : <Pic game={game} n={n} late={i} />}
-              {e.kind === 'move' && (
-                <span>
-                  <b>{e.text}</b>
-                  {SWIPES[i] && <small>{SWIPES[i]}</small>}
-                </span>
-              )}
-            </button>
-          );
-        })}
+        {page.all
+          .filter(n => n !== TROPHY || game.saved.me.life.champion)
+          .map((n, i) => {
+            const e = EMOTES.get(n)!;
+            return (
+              <button
+                type="button"
+                key={n}
+                className={e.kind === 'word' ? 'word' : undefined}
+                aria-label={e.text}
+                onClick={() => game.chatter.emote(n)}
+              >
+                {e.kind === 'word' ? e.text : <Pic game={game} n={n} late={i} />}
+                {e.kind === 'move' && (
+                  <span>
+                    <b>{e.text}</b>
+                    {SWIPES[i] && <small>{SWIPES[i]}</small>}
+                  </span>
+                )}
+              </button>
+            );
+          })}
       </div>
     </section>
   );

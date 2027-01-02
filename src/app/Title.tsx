@@ -93,6 +93,9 @@ export function Tour({ game }: P) {
           <Back />
         </Btn>
         <h2>The tour</h2>
+        <button type="button" className="again" aria-label="Hear again what Gramps said in the park" onClick={() => game.tale.park()}>
+          <Face game={game} who={RIVALS[0]!} known />
+        </button>
       </header>
       <div className="cards" ref={row} data-scroll>
         {RIVALS.map((r, i) => {

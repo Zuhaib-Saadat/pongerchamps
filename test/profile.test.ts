@@ -26,6 +26,7 @@ import {
   type Gain,
   type Me,
 } from '../src/profile.ts';
+import { CROWN, lock } from '../src/wardrobe.ts';
 
 let date = '2027-01-04';
 const fresh = (me: Partial<Me> = {}) => {
@@ -438,6 +439,30 @@ test('everything for the titles is counted for ever', () => {
   p.finish({ won: true, sweep: true });
   assert.equal(ever.sweep, 1, 'given away');
   assert.ok(Object.keys(p.me.life).every(k => (LIFE as readonly string[]).includes(k)));
+});
+test('the National Champion is paid once for ever, also after the game was closed', () => {
+  const p = new Profile(newMe(), () => '2027-01-02');
+  p.begin();
+  const l = p.crown(),
+    h = p.haul();
+  assert.ok(l.some(g => g.type === 'life' && g.of === 'champion'));
+  assert.ok(l.some(g => g.type === 'level'));
+  assert.equal(h.xp, PAY.crown.xp);
+  assert.equal(h.style, PAY.crown.style);
+  assert.equal(h.coins, PAY.crown.coins + (p.level - 1) * PAY.level);
+  const was = JSON.stringify(p.me);
+  assert.deepEqual(p.crown(), []);
+  assert.equal(JSON.stringify(p.me), was);
+  const { me, points, life } = flat(p.me),
+    q = new Profile(readMe(me, points, life)!, () => '2027-01-03');
+  assert.deepEqual(q.crown(), []);
+  assert.equal(q.me.style, PAY.crown.style);
+  for (const i of CROWN) {
+    const mine = { level: 1, own: [], stars: {} };
+    assert.equal(lock(i.part, i.id, { ...mine, life: q.me.life }), null, i.id);
+    assert.ok(lock(i.part, i.id, { ...mine, life: {} }), `${i.id} is locked before`);
+  }
+  assert.equal(CROWN.length, 4);
 });
 test('new goals at midnight; a clock that jumps back brings none', () => {
   const p = fresh();

@@ -8,6 +8,7 @@ import { TOSS } from '../core/match.ts';
 import { isStyle } from '../core/shots.ts';
 import { bat } from './bat.ts';
 import { bottoms, cuff, dressed, limbs, shirt, shoe, shoulder, torso } from './clothes.ts';
+import { HELD, cup } from './cup.ts';
 import { Face, type Mood } from './face.ts';
 import { Footwork } from './footwork.ts';
 import { HEAD_R, SQUASH, buildHead } from './head.ts';
@@ -87,6 +88,7 @@ const ASKED: ReadonlySet<Act> = new Set<Act>([
   'lasso',
   'chicken',
   'flex',
+  'trophy',
 ]);
 
 export type { Act };
@@ -183,6 +185,7 @@ export class Ponger {
   private reel = 0;
   private stars: THREE.Mesh | null = null;
   private bump: THREE.Mesh | null = null;
+  private cup: THREE.Mesh | null = null;
   private hurt = 99;
   /** Turning around for a shot. k: whole turns by now, + to the right. at, from, t: which swing finishes it, where the body was then, and when.
    *  drawn: the streak has begun with the thumb, before there is a swing. */
@@ -459,6 +462,20 @@ export class Ponger {
     this.hands[oh]!.position.copy(L[oh]!.to);
     this.aimHand(this.hands[rh]!, L[rh]!);
     this.aimHand(this.hands[oh]!, L[oh]!);
+    // The trophy leans the way the arm points.
+    const won = this.act.kind === 'trophy';
+    if (won && !this.cup) {
+      this.cup = cup();
+      this.mats.push(this.cup.material as THREE.Material);
+      this.root.add(this.cup);
+    }
+    if (this.cup) {
+      const c = this.cup,
+        at = this.hands[oh]!.position;
+      c.visible = won;
+      c.quaternion.setFromUnitVectors(UP, WAS.set(at.x + h * 0.17, 0.75, 0).normalize());
+      c.position.copy(at).addScaledVector(WAS, -HELD);
+    }
     // Racket: y along u, -z along n.
     Y.copy(BU).normalize();
     Z.copy(BN).negate();

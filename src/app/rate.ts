@@ -14,7 +14,7 @@ export function restful(u: Pick<Ui, 'screen' | 'panel' | 'mode'>, still: boolean
   if (quiet < LIVELY || t < WARM) return 0;
   if (u.screen === 'play' || u.screen === 'watch' || u.screen === 'grip')
     return still && u.panel === 'pause' && u.mode !== 'friend' ? PAUSE : 0;
-  return u.screen === 'speed' || u.screen === 'boot' ? 0 : MENU;
+  return u.screen === 'speed' || u.screen === 'boot' || u.screen === 'story' ? 0 : MENU;
 }
 /** Screens come at fixed moments, so a picture that is only a hair too early counts as in time. */
 export const due = (gap: number, least: number) => gap >= least - 4;

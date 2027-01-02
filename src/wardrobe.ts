@@ -145,12 +145,13 @@ export const PARTS = {
     'cowboy',
     'chef',
     'tiara',
+    'champcap',
   ],
   face: ['none', 'glasses', 'shades', 'moustache', 'beard', 'freckles', 'loveglasses'],
-  neck: ['none', 'bowtie', 'scarf', 'bag', 'cape', 'medal', 'pearls', 'tie', 'backpack', 'wings'],
+  neck: ['none', 'bowtie', 'scarf', 'bag', 'cape', 'medal', 'pearls', 'tie', 'backpack', 'wings', 'sash'],
   racket: ['hero', 'gramps', 'polly', 'chip', 'dizzy', 'brick', 'skye', 'smashley', 'grand', ...DESIGNS],
   trail: ['plain', 'sparks', 'bubbles', 'petals', 'comet', 'flames', 'lightning', 'rainbow', 'stars', 'gold', 'aurora'],
-  dance: ['cheer', 'hop', 'guitar', 'robot', 'disco', 'spin', 'twist', 'chicken', 'lasso', 'flex'],
+  dance: ['cheer', 'hop', 'guitar', 'robot', 'disco', 'spin', 'twist', 'chicken', 'lasso', 'flex', 'trophy'],
   // Since there are boys and girls. An outfit from before is a boy in shorts and trainers.
   body: ['boy', 'girl'],
   bottom: ['shorts', 'skirt', 'trousers', 'leggings', 'pleats', 'dress', 'tutu'],
@@ -184,6 +185,7 @@ export const PARTS = {
     'cleansweep',
     'giantslayer',
     'bestfriends',
+    'champion',
   ],
   // Who stands behind the player and cheers: src/render/pets.ts. Nothing of it is on the player either.
   pet: ['none', 'cat', 'dog', 'bunny', 'ferret', 'parrot', 'bee', 'hummingbird', 'crab', 'frog'],
@@ -370,7 +372,17 @@ export const ITEMS: readonly Item[] = [
   title('cleansweep', 'Clean Sweep', { after: after('sweep', 1, 'Win a match without losing a point') }),
   title('giantslayer', 'Giant Slayer', { after: after('stars', 3, 'Win three stars against the last opponent on the tour') }),
   title('bestfriends', 'Best Friends', { after: after('care', 1, 'Pet or feed your pet five times a day, on five days of one week') }),
+  ...(
+    [
+      ['plate', 'champion', 'National Champion'],
+      ['neck', 'sash', 'Champion sash'],
+      ['head', 'champcap', 'Champion cap'],
+      ['dance', 'trophy', 'Trophy swing'],
+    ] as const
+  ).map(([part, id, name]): Item => ({ part, id, name, after: after('champion', 1, 'Beat everybody on the tour') })),
 ];
+/** What the National Champion gets. */
+export const CROWN = ITEMS.filter(i => i.after?.of === 'champion');
 const items = new Map(ITEMS.map(i => [`${i.part}/${i.id}`, i]));
 export const itemOf = (part: Part, id: string) => items.get(`${part}/${id}`) ?? null;
 /** What comes with a level. */
@@ -544,11 +556,12 @@ export function look(o: Outfit, other = false): Look {
             cowboy: '#a9703c',
             chef: '#ffffff',
             tiara: '#ffd75e',
+            champcap: '#d2233c',
           } as Record<string, string>
         )[head] ?? extra;
     if (face !== 'none' && face !== 'freckles')
       extras[face] = face === 'glasses' ? '#3a3f55' : face === 'shades' ? '#20222b' : face === 'loveglasses' ? '#ff3d7f' : hair;
-    if (neck !== 'none') extras[neck] = neck === 'medal' ? '#ffd84a' : neck === 'pearls' ? '#fff6ec' : extra;
+    if (neck !== 'none') extras[neck] = neck === 'medal' ? '#ffd84a' : neck === 'pearls' ? '#fff6ec' : neck === 'sash' ? '#d2233c' : extra;
     const girl = is('body') === 'girl',
       bottom = is('bottom') as Bottom,
       feet = is('feet') as Feet,

@@ -8,9 +8,10 @@ import type { ClubView } from './club.ts';
 import type { Way } from '../net/wire.ts';
 import type { Haul } from '../profile.ts';
 import type { Best, Level } from './save.ts';
+import type { TaleView } from './tale.ts';
 
 export type Screen =
-  'boot' | 'title' | 'locker' | 'tour' | 'online' | 'lobby' | 'watch' | 'versus' | 'grip' | 'play' | 'result' | 'speed' | 'age';
+  'boot' | 'title' | 'locker' | 'tour' | 'online' | 'lobby' | 'watch' | 'versus' | 'grip' | 'play' | 'result' | 'speed' | 'age' | 'story';
 export type Tone = 'gold' | 'green' | 'blue' | 'orange' | 'red' | 'white' | 'violet';
 /** A word that pops up next to the ball. */
 export interface Call {
@@ -151,6 +152,8 @@ export interface Ui {
   /** The phone does not let the game save anything, and the player has not been told yet. */ unkept: boolean;
   /** From the stands: who plays. */
   pair: [string, string];
+  /** Gramps in the park or the ceremony, while the screen is `story`. */
+  tale: TaleView | null;
   /** Online: why nothing is happening right now. */
   note: string | null;
   /** Something that a friend has just written. */
@@ -200,6 +203,7 @@ export interface Ui {
   met: { text: string; ok: boolean } | null;
 }
 export const UI: Ui = {
+  tale: null,
   screen: 'boot',
   panel: null,
   mode: 'demo',

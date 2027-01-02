@@ -49,6 +49,7 @@ export class Rewards {
 
   /** Something has been done often enough for another title. */
   entitled(of: Life | 'stars', was: number, n: number) {
+    if (of === 'champion') return; // there is a ceremony for it
     for (const i of earnedBy(of, was, n)) {
       this.titles.push(i.name);
       this.news.push({ text: `New title: ${i.name}`, sub: i.style ? 'You can buy it in the locker' : "It's yours now", tone: 'gold' });

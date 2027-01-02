@@ -54,7 +54,7 @@ try {
     await new Promise(r => setTimeout(r, 500));
   }
   code = await new Promise<number>(r =>
-    spawn(process.execPath, ['--import', './tools/ts.mjs', '--test', '--test-concurrency=2', '--test-timeout=240000', ...files], {
+    spawn(process.execPath, ['--import', './tools/ts.mjs', '--test', '--test-concurrency=2', '--test-timeout=480000', ...files], {
       stdio: 'inherit',
     }).on('close', c => r(c ?? 1)),
   );

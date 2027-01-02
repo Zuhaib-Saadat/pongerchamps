@@ -25,6 +25,7 @@ test('progress and settings survive closing the game', () => {
   assert.deepEqual(s.settings, DEFAULTS);
   assert.equal(s.learned, false);
   s.stars['gramps'] = 3;
+  s.told.park = true;
   s.best = 41;
   s.lag = 0.08;
   s.racket = 'gramps';
@@ -120,6 +121,15 @@ test('whoever played before there was a locker keeps their racket and starts hig
   assert.equal(read({ outfit: 'junk', racket: 'polly' }).outfit, write(PLAIN));
   assert.equal(read({ outfit: 7, racket: 'nobody' }).outfit, write(PLAIN));
   assert.deepEqual(read({ me: 'x' }).me, newMe());
+});
+test('Gramps comes to whoever has not won on the tour yet, and a champion from before gets the ceremony', () => {
+  assert.deepEqual(read({}).told, { park: false, crown: false });
+  assert.deepEqual(read({ stars: { gramps: 1 } }).told, { park: true, crown: false });
+  assert.deepEqual(read({ stars: { gramps: 0 }, told: { park: 'yes' } }).told, { park: false, crown: false });
+  const s = read({ stars: { grand: 2 }, told: { park: true, crown: true } });
+  assert.deepEqual(s.told, { park: true, crown: true });
+  store(s);
+  assert.deepEqual(load().told, s.told);
 });
 test('several tabs: what another one has saved is noticed, and neither an older nor a newer game destroys anything', () => {
   disk.clear();

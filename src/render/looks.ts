@@ -53,7 +53,9 @@ export type Extra =
   | 'pearls'
   | 'tie'
   | 'backpack'
-  | 'wings';
+  | 'wings'
+  | 'champcap'
+  | 'sash';
 export type Pattern =
   | 'plain'
   | 'stripes'
@@ -96,7 +98,7 @@ export type Design =
   | 'dragon'
   | 'ice';
 export type Trail = 'sparks' | 'bubbles' | 'petals' | 'comet' | 'flames' | 'lightning' | 'rainbow' | 'stars' | 'gold' | 'aurora';
-export type Dance = 'hop' | 'guitar' | 'robot' | 'disco' | 'spin' | 'twist' | 'chicken' | 'lasso' | 'flex';
+export type Dance = 'hop' | 'guitar' | 'robot' | 'disco' | 'spin' | 'twist' | 'chicken' | 'lasso' | 'flex' | 'trophy';
 
 export interface Look {
   skin: string;

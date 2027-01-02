@@ -23,6 +23,8 @@ export const PAY = {
   /** Coins for Respect from the other player after a match online, and for how many a day: two friends could farm them with quick matches. */
   respect: 10,
   respects: 10,
+  /** For becoming National Champion, once for ever. */
+  crown: { xp: 500, coins: 300, style: 100 },
 } as const;
 /** What a style shot has answered: the harder the ball, the more it is worth. */
 export type Answered = 'easy' | 'serve' | 'fast' | 'smash';
@@ -291,7 +293,7 @@ export interface Me {
   /** Everything that is counted for ever, for the titles. */
   life: Partial<Record<Life, number>>;
 }
-/** What is counted for ever. hard: style shots against a serve, a fast ball or a smash. five: those worth 5. row: the most returns in a row. sweep: matches won without losing a point. Only add at the end. */
+/** What is counted for ever. hard: style shots against a serve, a fast ball or a smash. five: those worth 5. row: the most returns in a row. sweep: matches won without losing a point. champion: everybody on the tour is beaten, at most 1. Only add at the end. */
 export const LIFE = [
   'style',
   'turnaround',
@@ -305,6 +307,7 @@ export const LIFE = [
   'sweep',
   'care',
   'respect',
+  'champion',
 ] as const;
 export type Life = (typeof LIFE)[number];
 const blank = (): Day => ({ date: '', goals: [], done: [], swapped: 0, all: false, n: {} });
@@ -631,6 +634,18 @@ export class Profile {
     this.ever('respect');
     this.pay(coins);
     return coins;
+  }
+
+  /** Everybody on the tour is beaten. Only the first time brings something. */
+  crown(): Gain[] {
+    this.out = [];
+    if (this.me.life.champion) return this.out;
+    this.ever('champion');
+    this.pay(PAY.crown.coins);
+    this.style += PAY.crown.style;
+    this.me.style += PAY.crown.style;
+    this.gain(PAY.crown.xp);
+    return this.out;
   }
 
   /** Buys something with coins or with style points, if there is enough of them. */

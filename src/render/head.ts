@@ -34,7 +34,7 @@ function hair(k: Look): G[] {
     R = HEAD_R,
     out: G[] = [],
     e = k.extras,
-    covered = e.beanie || e.hardhat || e.aviator || e.cap || e.bucket || e.cowboy || e.beret || e.chef,
+    covered = e.beanie || e.hardhat || e.aviator || e.cap || e.champcap || e.bucket || e.cowboy || e.beret || e.chef,
     tie = e.wristband ?? '#ffffff',
     up = e.headband || e.visor ? 0.24 : 0; // locks lie above a band, not in it
   const dark = (g: G) => tint(g, (_x, y, z) => 0.82 + 0.18 * Math.min(1, Math.max(0, (y + 0.12) / 0.25)) - 0.05 * Math.max(0, z));
@@ -278,6 +278,22 @@ function worn(k: Look): G[] {
       paint(tube(0.175, 0.185, 0.02, 30), e.cap, [0, 0.085, -0.23], [1.05, 1, 0.95], [0.16, 0, 0]),
       paint(ball(0.022), '#ffffff', [0, 0.285, 0.05]),
       paint(ball(0.05, 16, 10), '#ffffff', on(0, 0.62, R + 0.02), [1, 0.9, 0.45], [0.6, 0, 0]),
+    );
+  }
+  if (e.champcap) {
+    const gold = '#ffcf3f',
+      star = new THREE.Shape();
+    for (let i = 0; i < 10; i++) {
+      const a = (i * Math.PI) / 5 + Math.PI / 2,
+        r = i % 2 ? 0.022 : 0.05;
+      star[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r);
+    }
+    out.push(
+      shell(R + 0.03, 1.42, 0.2, e.champcap),
+      paint(tube(0.175, 0.185, 0.02, 30), gold, [0, 0.085, -0.23], [1.05, 1, 0.95], [0.16, 0, 0]),
+      paint(ring(R + 0.027, 0.011, Math.PI * 2, 36).rotateX(Math.PI / 2), gold, [0, 0.1, 0.01], [1, 1, 0.99], [0.16, 0, 0]),
+      paint(ball(0.022), gold, [0, 0.285, 0.05]),
+      paint(cut(star, 0.014), gold, on(0, 0.62, R + 0.026), 1, [0.6, 0, 0]),
     );
   }
   if (e.beanie) {

@@ -283,6 +283,13 @@
 .all.moves {
   grid-template: repeat(2, 1fr) / repeat(4, 1fr);
 }
+/* With the one that only the National Champion has. */
+.all.moves:has(button:nth-child(9)) {
+  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+}
+.all.moves:has(button:nth-child(9)) .pic {
+  width: calc(13.5 * var(--u));
+}
 .all.moves button {
   grid-template-rows: auto auto;
   align-content: center;

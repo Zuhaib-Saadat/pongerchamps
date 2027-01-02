@@ -20,6 +20,7 @@ const rich = () => {
   s.name = 'Zoë 🏓';
   s.learned = true;
   s.stars['gramps'] = 3;
+  s.told.park = true;
   s.lag = 0.1;
   s.me.xp = 5000;
   s.me.coins = 654;

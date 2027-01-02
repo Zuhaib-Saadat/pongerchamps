@@ -520,6 +520,25 @@ const ART: Record<PlateId, Art> = {
       </>
     ),
   },
+  champion: {
+    bg: 'linear-gradient(100deg,#8e1230,#d2233c 45%,#e8a21c)',
+    edge: '#ffe28a',
+    art: (
+      <>
+        <g transform="translate(-7 0)">
+          <g stroke="#ffd75e" strokeWidth="3" fill="none" strokeLinecap="round">
+            <path d="M13 13c-6 0-6 9 1 10M31 13c6 0 6 9-1 10" />
+          </g>
+          <path d="M12 8h20c0 12-3 17-8 18v5h5v4H15v-4h5v-5c-5-1-8-6-8-18Z" fill="#ffd23e" stroke="#8a5a10" strokeWidth="1.4" />
+          <path d="m22 11 1.7 3.4 3.8.5-2.8 2.7.7 3.7-3.4-1.8-3.4 1.8.7-3.7-2.8-2.7 3.8-.5Z" fill="#fff" />
+        </g>
+        <g fill="#fff3c4">
+          <path d="m180 8 2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8Z" />
+          <path d="m191 26 1.5 3 3.3.5-2.4 2.3.6 3.3-3-1.6-3 1.6.6-3.3-2.4-2.3 3.3-.5Z" opacity=".8" />
+        </g>
+      </>
+    ),
+  },
   giantslayer: {
     bg: 'linear-gradient(100deg,#3d2a78,#b5802a)',
     edge: '#ffe9a0',

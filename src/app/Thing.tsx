@@ -22,25 +22,12 @@ const Tag = ({ l, me }: { l: NonNullable<Locked>; me: { coins: number; style: nu
   ) : (
     <small>
       <Lock />
-      {'level' in l ? `Level ${l.level}` : 'deed' in l ? `${points(l.n)} of ${points(l.deed.need)}` : 'Tour'}
+      {'level' in l ? `Level ${l.level}` : 'deed' in l && l.deed.of !== 'champion' ? `${points(l.n)} of ${points(l.deed.need)}` : 'Tour'}
     </small>
   );
-export function Thing({
-  game,
-  part,
-  id,
-  base,
-  on,
-  tried,
-  late,
-  fresh,
-  onClick,
-}: P & { part: Part; id: string; base: string; on: boolean; tried: boolean; late: number; fresh: boolean; onClick: () => void }) {
-  const plate = part === 'plate',
-    drawn = plate || part === 'body',
-    [url, set] = useState(''),
-    l = lock(part, id, game.fitting.mine);
-  // One after the other, so that the player above does not stand still.
+/** Its picture. One after the other, so that the player above does not stand still. */
+function usePicture({ game, part, id, base, late, drawn }: P & { part: Part; id: string; base: string; late: number; drawn: boolean }) {
+  const [url, set] = useState('');
   useEffect(() => {
     if (drawn) return;
     let live = true;
@@ -56,6 +43,28 @@ export function Thing({
       clearTimeout(t);
     };
   }, [game, part, id, base, late, drawn]);
+  return url;
+}
+/** Only the picture, for the ceremony. */
+export function Shown({ game, part, id, late }: P & { part: Part; id: string; late: number }) {
+  const url = usePicture({ game, part, id, late, base: '', drawn: false });
+  return <span className="pic">{url && <img src={url} alt="" draggable={false} />}</span>;
+}
+export function Thing({
+  game,
+  part,
+  id,
+  base,
+  on,
+  tried,
+  late,
+  fresh,
+  onClick,
+}: P & { part: Part; id: string; base: string; on: boolean; tried: boolean; late: number; fresh: boolean; onClick: () => void }) {
+  const plate = part === 'plate',
+    drawn = plate || part === 'body',
+    url = usePicture({ game, part, id, base, late, drawn }),
+    l = lock(part, id, game.fitting.mine);
   return (
     <button type="button" className={`thing ${part} ${l ? 'shut' : ''} ${tried ? 'tried' : ''}`} aria-pressed={on} onClick={onClick}>
       {plate ? (

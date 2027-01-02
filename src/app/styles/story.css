@@ -1,0 +1,148 @@
+/* Gramps in the park, and the ceremony for the National Champion. */
+.tour header .again {
+  margin-left: auto;
+  width: calc(12 * var(--u));
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  background: none;
+  box-shadow: 0 0 0 calc(0.7 * var(--u)) var(--paper);
+}
+.tour header .again .face {
+  border-radius: 50%;
+}
+.talks {
+  all: unset;
+  box-sizing: border-box;
+  position: relative;
+  width: 100%;
+  min-height: calc(33 * var(--u));
+  padding: calc(3 * var(--u)) calc(4 * var(--u)) calc(7 * var(--u));
+  border-radius: calc(4 * var(--u));
+  background: var(--paper);
+  color: var(--night);
+  cursor: pointer;
+}
+.talks > b {
+  display: block;
+  font-size: calc(3.9 * var(--w));
+  color: #3d7a2c;
+}
+.talks > span {
+  display: block;
+  font-size: calc(5 * var(--w));
+  font-weight: 800;
+  line-height: 1.25;
+  animation: in 0.25s;
+}
+.talks::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: calc(-2.9 * var(--u));
+  border: calc(1.9 * var(--u)) solid transparent;
+  border-top: 0;
+  border-bottom: calc(3.2 * var(--u)) solid var(--paper);
+  transform: translateX(-50%);
+}
+.talks .pages {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(2.6 * var(--u));
+  display: flex;
+  justify-content: center;
+  gap: calc(1.4 * var(--u));
+}
+.talks .pages i {
+  width: calc(2.2 * var(--u));
+  height: calc(2.2 * var(--u));
+  border-radius: 50%;
+  background: rgb(12 28 77 / 0.2);
+}
+.talks .pages i.on {
+  background: var(--ball);
+}
+.story .champion {
+  align-items: center;
+  text-align: center;
+  gap: calc(2.4 * var(--u));
+}
+.story .champion p {
+  font-size: calc(4.4 * var(--w));
+}
+.story .champion h2 {
+  font-size: calc(15 * var(--d));
+  text-transform: uppercase;
+  color: var(--gold);
+  -webkit-text-stroke: calc(1.6 * var(--d)) #6a1020;
+  paint-order: stroke fill;
+  animation: crowned 0.7s cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+#ui .story .champion .who {
+  font:
+    400 calc(8 * var(--d)) / 1.1 "Paytone One",
+    system-ui,
+    sans-serif;
+}
+#ui .story .champion .who.long {
+  font-size: calc(7 * var(--d));
+}
+#ui .story .champion .who.longer {
+  font-size: calc(5.6 * var(--d));
+}
+@keyframes crowned {
+  from {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+}
+.story .prizes {
+  align-items: center;
+  gap: calc(3 * var(--u));
+}
+.prizes .sum {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: calc(1 * var(--u)) calc(4 * var(--u));
+  font-size: calc(5.2 * var(--w));
+}
+#ui .prizes .sum > * {
+  font-size: calc(5.2 * var(--w));
+}
+.prizes > .plate {
+  font-size: calc(6 * var(--d));
+}
+.prizes ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: calc(2.4 * var(--u));
+}
+.prizes li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(1 * var(--u));
+  padding: calc(1.6 * var(--u)) calc(1 * var(--u)) calc(2 * var(--u));
+  border-radius: calc(3 * var(--u));
+  background: var(--paper);
+  color: var(--night);
+  text-align: center;
+  font-size: calc(3.7 * var(--w));
+  line-height: 1.15;
+}
+.prizes li .pic {
+  width: calc(21 * var(--u));
+  height: calc(21 * var(--u));
+}
+.prizes li img {
+  width: 100%;
+  display: block;
+}

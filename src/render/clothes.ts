@@ -437,6 +437,21 @@ export function dressed(k: Look): G[] {
       paint(box(0.196, 0.07, 0.1, 0.02), '#ffffff', [0.19 * w, 0.508, 0.13], [1, 0.32, 1.02]),
     );
   }
+  if (e.sash) {
+    // A ribbon from the shoulder to the other hip, with a golden edge and a rosette.
+    const R = 0.212,
+      lie = (g: G) => g.scale(1.46 * w, 1, 0.93 * w);
+    for (const [g, c] of [
+      [lie(new THREE.CylinderGeometry(R, R, 0.074, 40, 1, true)), e.sash],
+      ...[-0.037, 0.037].map(y => [lie(ring(R, 0.0065, Math.PI * 2, 40).rotateX(Math.PI / 2)).translate(0, y, 0), '#ffcf3f'] as const),
+    ] as const)
+      l.push(paint(g, c, [0, 0.635, 0], 1, [0, 0, 0.86]));
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * Math.PI * 2;
+      l.push(paint(ball(0.0175, 8, 6), '#ffcf3f', [-0.155 * w + Math.cos(a) * 0.034, 0.5 + Math.sin(a) * 0.034, -0.158 * w], [1, 1, 0.5]));
+    }
+    l.push(paint(ball(0.029, 12, 8), '#ffffff', [-0.155 * w, 0.5, -0.165 * w], [1, 1, 0.45]));
+  }
   if (e.backpack) {
     const dark = scaled(e.backpack, 0.7);
     l.push(

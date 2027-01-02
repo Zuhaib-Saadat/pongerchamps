@@ -3,6 +3,7 @@ import type { Game } from '../game.ts';
 import { useEffect, useState } from 'react';
 import { points } from './calls.ts';
 import { PAY, TIMES, planAt, standing, type Haul } from '../profile.ts';
+import { RIVALS } from '../roster.ts';
 import { ITEMS, giftsAt } from '../wardrobe.ts';
 import { Check, Swap } from './icons.tsx';
 import { Plate, fit } from './plates.tsx';
@@ -99,7 +100,9 @@ export function Goals({ game }: P) {
     swaps = game.me.swaps,
     bonus = planAt(s.n).all,
     l = game.me.goals,
-    all = l.every(g => g.done);
+    all = l.every(g => g.done),
+    beaten = RIVALS.filter(r => game.saved.stars[r.id]).length,
+    champion = !!game.saved.me.life.champion;
   return (
     <div className="rack goals" data-scroll>
       <div className="climb">
@@ -164,6 +167,34 @@ export function Goals({ game }: P) {
             )}
           </li>
         ))}
+      </ul>
+      <h4>The big one</h4>
+      <ul>
+        <li className={champion ? 'done' : ''}>
+          <span>
+            <b>Become National Champion</b>
+            <i className="gauge">
+              <i style={{ width: `${(beaten / RIVALS.length) * 100}%` }} />
+            </i>
+            <small>
+              {champion ? (
+                <>
+                  <Check />
+                  Done
+                </>
+              ) : beaten === RIVALS.length ? (
+                'Your trophy is waiting on the tour'
+              ) : (
+                `${beaten} of ${RIVALS.length} opponents on the tour beaten`
+              )}
+            </small>
+          </span>
+          <span className="pays">
+            <small>{PAY.crown.xp} XP</small>
+            <Coins n={PAY.crown.coins} />
+            <Style n={PAY.crown.style} />
+          </span>
+        </li>
       </ul>
     </div>
   );

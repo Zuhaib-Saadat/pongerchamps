@@ -98,6 +98,46 @@ test('a match, a run and the lessons lead to their result and back to the start'
   assert.equal(await p.at(), 'title');
   await p.close();
 });
+test('Gramps comes once, the champion is crowned once, and a phone that goes off in between takes nothing away', async () => {
+  const p = await open({ clock: true, saved: { ...KNOWN, told: undefined } });
+  await p.tap(/tour/i);
+  assert.equal(await p.at(), 'story');
+  await p.reads(/There you are/);
+  for (let i = 0; i < 4; i++) await p.tap(/^Next/);
+  await p.reads(/go easy on me/);
+  await p.tap(/^To the tour/);
+  assert.equal(await p.at(), 'tour');
+  await p.do('g.title(); g.tour()');
+  assert.equal(await p.at(), 'tour', 'only once');
+  await p.tap(/what Gramps said/);
+  await p.tap(/^Skip/);
+  assert.equal(await p.at(), 'tour');
+  // Beats the last one.
+  await p.do("for (const r of ['gramps', 'polly', 'chip', 'dizzy', 'brick', 'skye', 'smashley']) g.saved.stars[r] = 1; g.save()");
+  const was = await p.do<{ coins: number; style: number; xp: number }>('return { ...g.saved.me }');
+  await p.do('g.versus({ ...g.next })');
+  await begin(p, 'match');
+  await p.until(
+    "if (g.match.phase !== 'over') { g.match.score[0] = 10; g.match.score[1] = 0; } return g.match.phase === 'over'",
+    400,
+    true,
+  );
+  await p.page.reload();
+  await p.until("return u?.screen === 'title'", 60, true);
+  const now = await p.do<{ coins: number; style: number; xp: number }>('return { ...g.saved.me }');
+  assert.ok(now.xp >= was.xp + 500 && now.coins >= was.coins + 300 && now.style >= was.style + 100, JSON.stringify([was, now]));
+  await p.do('g.tour()');
+  assert.equal(await p.at(), 'story');
+  await p.reads(/National\s*Champion/i);
+  await p.tap(/what you've won/);
+  await p.tap(/^Put it all on/);
+  assert.equal(await p.at(), 'tour');
+  assert.match(await p.do('return JSON.stringify(g.hero().extras)'), /champcap.*sash|sash.*champcap/);
+  await p.do('g.title(); g.tour()');
+  assert.equal(await p.at(), 'tour', 'the ceremony only once, too');
+  assert.deepEqual(await p.do('return [g.saved.me.xp, g.saved.me.coins]'), [now.xp, now.coins]);
+  await p.close();
+});
 test('the music follows the screens: its own on the tour and in My player, one melody at the end, the arena everywhere else', async () => {
   const p = await open({ clock: true, saved: KNOWN }),
     plays = async (what: RegExp, where: string) => {

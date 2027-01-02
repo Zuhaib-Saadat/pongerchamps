@@ -46,7 +46,7 @@ export class Camera {
   }
 
   /** Where the camera wants to be on this screen. */
-  update(dt: number, u: Pick<Ui, 'screen' | 'result'>, t: number, hand: number) {
+  update(dt: number, u: Pick<Ui, 'screen' | 'result' | 'tale'>, t: number, hand: number) {
     const w = this.want;
     const to = (k: number, pos: P3, look: P3, fov: number) => {
       w.k = k;
@@ -54,25 +54,28 @@ export class Camera {
       w.look = look;
       w.fov = fov;
     };
+    // A story has the camera of an opponent's page, and the ceremony that of a win.
+    const at = u.screen !== 'story' ? u.screen : u.tale?.kind === 'crown' ? 'result' : 'versus',
+      lost = at === 'result' && u.screen !== 'story' && !!u.result && !u.result.won;
     // Upright: who it is about in the upper half, the buttons below, where the thumb is.
-    if (this.controls.tall && u.screen !== 'play' && u.screen !== 'grip' && u.screen !== 'watch' && u.screen !== 'speed') {
-      if (u.screen === 'versus') to(1, [0.12, 1.55, 0.95], [0, 0.4, -1.95], 52);
-      else if (u.screen === 'locker') this.mirror(to, hand);
-      else if (u.screen === 'result') {
-        const s = u.result && !u.result.won ? 1 : 0,
+    if (this.controls.tall && at !== 'play' && at !== 'grip' && at !== 'watch' && at !== 'speed') {
+      if (at === 'versus') to(1, [0.12, 1.55, 0.95], [0, 0.4, -1.95], 52);
+      else if (at === 'locker') this.mirror(to, hand);
+      else if (at === 'result') {
+        const s = lost ? 1 : 0,
           p = this.world.playerAt(s as Side),
           f = s ? -1 : 1;
         to(1, [p.x + 0.2 * f, 1.55, p.z - 2.9 * f], [p.x, 0.4, p.z], 52);
-      } else if (u.screen === 'lobby' || u.screen === 'online')
+      } else if (at === 'lobby' || at === 'online')
         to(1, [1.3 + Math.sin(t * 0.13) * 0.45, 2.3 + Math.sin(t * 0.09) * 0.15, 5.75], [0.1, -0.5, 0], 56);
       else to(1, [Math.sin(t * 0.11) * 0.7, 5.6 + Math.sin(t * 0.07) * 0.2, 5.5], [0, 0.5, 0.35], 56);
-    } else if (u.screen === 'boot' || u.screen === 'age' || u.screen === 'title' || u.screen === 'lobby' || u.screen === 'online')
+    } else if (at === 'boot' || at === 'age' || at === 'title' || at === 'lobby' || at === 'online')
       to(1, [Math.sin(t * 0.11) * 0.8 - 0.35, 2.55 + Math.sin(t * 0.07) * 0.15, 4.35], [-1.35, 0.78, -0.35], 42);
-    else if (u.screen === 'tour') to(1, [Math.sin(t * 0.09) * 0.7, 4.6, 5.2], [0, 0.6, -0.6], 44);
-    else if (u.screen === 'versus') to(1, [0.3, 1.42, 0.02], [-0.74, 0.92, -1.95], 39);
-    else if (u.screen === 'locker') this.mirror(to, hand);
-    else if (u.screen === 'result') {
-      const s = u.result && !u.result.won ? 1 : 0,
+    else if (at === 'tour') to(1, [Math.sin(t * 0.09) * 0.7, 4.6, 5.2], [0, 0.6, -0.6], 44);
+    else if (at === 'versus') to(1, [0.3, 1.42, 0.02], [-0.74, 0.92, -1.95], 39);
+    else if (at === 'locker') this.mirror(to, hand);
+    else if (at === 'result') {
+      const s = lost ? 1 : 0,
         p = this.world.playerAt(s as Side),
         f = s ? -1 : 1;
       to(1, [p.x + 0.35 * f, 1.42, p.z - 1.95 * f], [p.x + 0.72 * f, 0.94, p.z], 41);

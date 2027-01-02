@@ -85,6 +85,8 @@ export interface Saved {
   respect: { day: string; n: number; ids: string[] };
   /** What each pet is called, by its kind. Friends in the same lobby see it. */
   petNames: Record<string, string>;
+  /** The scenes that have been seen: Gramps in the park, and the ceremony for the National Champion. */
+  told: { park: boolean; crown: boolean };
   /** The secret number of this player's desk at the meeting place, and whether there is one: only for those who have friends. */
   desk: string;
   pals: boolean;
@@ -111,6 +113,7 @@ const fresh = (): Saved => ({
   care: newCare(),
   respect: { day: '', n: 0, ids: [] },
   petNames: {},
+  told: { park: false, crown: false },
   desk: '',
   pals: false,
   born: null,
@@ -229,6 +232,8 @@ export function parse(raw: string | null, spare: string | null = null): Saved {
       care: readCare(o.care),
       respect: respects(o.respect),
       petNames: names(o.petNames),
+      // Whoever has won on the tour before there was a story needs no invitation.
+      told: { park: o.told?.park === true || Object.values(stars).some(n => n > 0), crown: o.told?.crown === true },
       desk: typeof o.desk === 'string' && /^[a-f0-9]{32}$/.test(o.desk) ? o.desk : '',
       pals: o.pals === true && typeof o.desk === 'string' && /^[a-f0-9]{32}$/.test(o.desk),
       born: readBorn(o.born),

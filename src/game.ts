@@ -1,5 +1,7 @@
 // The conductor. Runs the clock, passes the player's commands to the match, spreads what happens to graphics, sound and vibration,
 // and tells the interface what to show.
+import type { ArenaName } from './render/arenas.ts';
+import { Tale } from './app/tale.ts';
 import { Stands } from './app/stands.ts';
 import { Chatter } from './app/chatter.ts';
 import { Fitting } from './app/fitting.ts';
@@ -124,6 +126,7 @@ export class Game {
   readonly commentary = new Commentary(this);
   readonly rewards = new Rewards(this);
   readonly results = new Results(this);
+  readonly tale = new Tale(this);
   readonly lobby = new Lobby(this);
   readonly company = new Company(this);
   readonly bout = new Bout(this);
@@ -463,6 +466,7 @@ export class Game {
   tour() {
     this.sound.click();
     this.deeper();
+    if (this.tale.first()) return;
     this.ui.set({ screen: 'tour', panel: null });
   }
   back() {
@@ -477,28 +481,18 @@ export class Game {
       this.ui.set({ screen: 'tour' });
       return;
     }
+    if (u.screen === 'story') return this.tale.end();
     if (u.screen === 'locker') return this.fitting.leaveLocker();
     this.title();
   }
 
   /** Meets the opponent: who they are and what to watch for. */
   versus(r: Rival) {
-    this.clear();
     this.sound.click();
     this.deeper();
-    this.rival = r;
-    this.world.setArena(r.arena);
-    this.sound.arena(r.arena);
-    this.world.setPlayer(0, this.hero(), this.hand, this.pet);
-    this.world.setPlayer(1, r.look);
-    this.match = new Match({ first: 1 });
-    this.brains = [];
-    this.still = true;
-    this.world.you = this.sound.you = 0;
+    this.face2face(r, r.arena);
     this.world.cast[1]!.play('wave', 2.4);
     this.world.cast[1]!.feel('happy', 2.6);
-    this.camera.cut = true;
-    this.controls.playing = false;
     this.ui.set({
       screen: 'versus',
       mode: 'match',
@@ -513,6 +507,21 @@ export class Game {
       tray: false,
       quips: [null, null],
     });
+  }
+  /** The player and somebody else at the table, and nothing going on yet. */
+  face2face(r: Rival, arena: ArenaName) {
+    this.clear();
+    this.rival = r;
+    this.world.setArena(arena);
+    this.sound.arena(arena);
+    this.world.setPlayer(0, this.hero(), this.hand, this.pet);
+    this.world.setPlayer(1, r.look);
+    this.match = new Match({ first: 1 });
+    this.brains = [];
+    this.still = true;
+    this.world.you = this.sound.you = 0;
+    this.camera.cut = true;
+    this.controls.playing = false;
   }
 
   /** From a tap on "Play". The first time this is also when the phone asks for its sensor. */
@@ -1085,7 +1094,7 @@ export class Game {
       zoom: m.gamePoint !== null && playing ? 0.7 : m.heat,
       lag: p.help.lag,
       beat: this.sound.beat,
-      bare: over || u.screen === 'versus' || u.screen === 'locker',
+      bare: over || u.screen === 'versus' || u.screen === 'locker' || u.screen === 'story',
     });
     w.stage.render();
     this.stands.follow();

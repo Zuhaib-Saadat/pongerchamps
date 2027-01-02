@@ -104,6 +104,7 @@ const MOVES: [string, Act, number, Mood, Pose][] = [
   ['Robot', 'robot', 3.6, 'focus', { mood: 'focus', act: 'robot', at: 0.42, body: true }],
   ['Spin', 'spin', 2.4, 'happy', { mood: 'laugh', act: 'spin', at: 1.5, body: true }],
   ['Party', 'cheer', 2.4, 'happy', { mood: 'laugh', act: 'cheer', at: 0.3, body: true, with: 'party' }],
+  ['Trophy swing', 'trophy', 2.8, 'happy', { mood: 'laugh', act: 'trophy', at: 0.5, body: true }],
 ];
 const PICS: [string, Mood, Act | null, Pose][] = [
   ['Haha', 'laugh', 'laugh', { mood: 'laugh', with: 'joy', tilt: 0.08 }],
@@ -137,7 +138,9 @@ export const EMOTES: ReadonlyMap<number, Emote> = new Map<number, Emote>([
 export const TRICK = MOVE,
   DISCO = MOVE + 1,
   TWIST = MOVE + 2,
-  BOW = MOVE + 3;
+  BOW = MOVE + 3,
+  /** Only the National Champion can do this one. */
+  TROPHY = MOVE + 8;
 export const STICKERS: readonly number[] = PICS.map((_, i) => STICKER + i);
 export const [HAHA, COOL, WHOA, CRYING, LOVE, FIRE, ANGRY, PHEW, YAWN, HMM, DIZZY, HOORAY] = STICKERS as unknown as [
   number,
@@ -364,6 +367,7 @@ const ANSWERS: Record<number, readonly number[]> = {
   [MOVE + 5]: [MOVE + 5, HMM],
   [MOVE + 6]: [DIZZY, WHOA],
   [MOVE + 7]: [MOVE + 7, HOORAY],
+  [TROPHY]: [HOORAY, FIRE, word('Respect!')],
   [HAHA]: [HAHA, ANGRY],
   [COOL]: [HMM, COOL],
   [WHOA]: [COOL, HAHA],

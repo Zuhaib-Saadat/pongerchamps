@@ -3,6 +3,7 @@ import { useUi } from './store.ts';
 import { DataPanel } from './Data.tsx';
 import { ControlPanel, Lobby, Online } from './Online.tsx';
 import { Stands } from './Stands.tsx';
+import { Story } from './Story.tsx';
 import { BackupPanel } from './Backup.tsx';
 import { Locker } from './Locker.tsx';
 import { Btn, type P, Panel } from './parts.tsx';
@@ -33,6 +34,7 @@ export function App({ game }: P) {
       {screen === 'title' && <Title game={game} />}
       {screen === 'locker' && <Locker game={game} />}
       {screen === 'tour' && <Tour game={game} />}
+      {screen === 'story' && <Story game={game} />}
       {screen === 'online' && <Online game={game} />}
       {screen === 'lobby' && <Lobby game={game} />}
       {screen === 'watch' && <Stands game={game} />}
