@@ -13,9 +13,14 @@ export const RICH = {
   points: 999999,
   life: { style: 9999, smash: 9999, perfect: 9999 },
 };
-const play = (mode: string, then = '') => `g.begin('${mode}'); setTimeout(() => { ${then} }, 1900)`,
+/** Does something as soon as the phone is held straight and the match is on. */
+const play = (mode: string, then = '') =>
+    `g.begin('${mode}'); { const on = setInterval(() => { if (g.ui.get().screen !== 'play') return; clearInterval(on); ${then} }, 50); }`,
+  /** The tray with everything there is to say, before the player's own serve. */
+  tray = "g.match.server = 0; g.match.tossT = null; g.chatter.offer('start', 10); g.chatter.tray(true)",
+  /** Taps a button as soon as it is there. One that never comes is a mistake, or the test would look at another screen without a word. */
   press = (what: string) =>
-    `setTimeout(() => [...document.querySelectorAll('#ui button')].find(b => ${what}.test(b.innerText))?.click(), 80)`;
+    `{ let n = 0; const tap = setInterval(() => { const b = [...document.querySelectorAll('#ui button')].find(b => ${what}.test(b.innerText)); if (b || ++n > 12) clearInterval(tap); if (b) b.click(); else if (n > 12) throw new Error('no button ${what.replace(/\\/g, '')}'); }, 80); }`;
 export const SCREENS: Record<string, string> = {
   title: '',
   'when born?':
@@ -41,11 +46,8 @@ export const SCREENS: Record<string, string> = {
   pet: `g.fitting.locker(); ${press('/^Pet$/')}`,
   goals: `g.fitting.locker(); ${press('/^Goals$/')}`,
   match: play('match', 'g.match.score[0] = 22; g.match.score[1] = 21; g.ui.set({ score: [22, 21] })'),
-  tray: play('match', "g.chatter.offer('start', 10); g.chatter.tray(true)"),
-  'moves of a champion': play(
-    'match',
-    "g.saved.me.life.champion = 1; g.chatter.offer('start', 10); g.chatter.tray(true); setTimeout(() => [...document.querySelectorAll('.tray [role=tab]')].find(b => b.innerText === 'Moves').click(), 80)",
-  ),
+  tray: play('match', tray),
+  'moves of a champion': play('match', `g.saved.me.life.champion = 1; ${tray}; ${press('/^Moves$/')}`),
   pause: play('match', 'g.pause()'),
   'pause in a rally': play('rally', 'g.run.score = 1234567; g.ui.set({ run: g.endless.view() }); g.pause()'),
   rally: play('rally', 'Object.assign(g.run, { score: 1234567, streak: 777, mult: 10, beaten: 99 }); g.ui.set({ run: g.endless.view() })'),

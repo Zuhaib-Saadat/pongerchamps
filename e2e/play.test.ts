@@ -164,9 +164,9 @@ test('the music follows the screens: its own on the tour and in My player, one m
     await p.do('g.pause()');
     await plays(arena, 'pause');
     await p.do(`g.resume(); g.match.score[0] = ${score[0]}; g.match.score[1] = ${score[1]}`);
-    // Whoever wins the next point all the same is put back to where they were.
+    // Whoever wins the next point all the same is put back to where they were, and who should lose stands still once the ball is in play.
     await p.until(
-      `if (g.match.phase !== 'over') { g.match.score[0] = ${score[0]}; g.match.score[1] = ${score[1]}; } return u.screen === 'result'`,
+      `if (g.match.phase !== 'over') { g.match.score[0] = ${score[0]}; g.match.score[1] = ${score[1]}; } window.bot.on = ${score[0]} > 0 || g.match.phase !== 'rally'; return u.screen === 'result'`,
       300,
       true,
     );
