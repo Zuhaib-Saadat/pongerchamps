@@ -1,4 +1,6 @@
-// Six little tunes, one per arena. Each is a loop of four bars with layers that join in as the rally gets longer.
+// Six little tunes, one per arena. Each is a loop of four bars with layers that join in as the rally gets longer. Two more belong to
+// My player and the Tour, and three short melodies end a match or a run and leave it quiet.
+// There is never more than one at a time: the old one fades out, then the new one begins.
 import type { ArenaName } from '../render/arenas.ts';
 import { Voices } from './voices.ts';
 
@@ -20,12 +22,21 @@ interface Style {
   tune: string[];
   voice: { chord: Voice; arp: Voice; tune: Voice; bass: Voice };
   stab: string;
+  /** Every layer plays from the beginning, however little is going on. */
+  full?: true;
+  /** How loud all of it is, 1 unless said otherwise. */
+  loud?: number;
+  /** Plays once and ends. */
+  once?: true;
+  /** More voices beside the tune, written like it. up: semitones. */
+  lines?: { voice: Voice; v: number; up?: number; bars: string[] }[];
 }
+export type TuneName = ArenaName | 'me' | 'tour' | 'won' | 'lost' | 'run';
 type Voice = 'pluck' | 'mallet' | 'whistle' | 'steel' | 'brass' | 'organ' | 'synth' | 'bass' | 'sub';
 const MAJOR = [0, 2, 4, 5, 7, 9, 11],
   MINOR = [0, 2, 3, 5, 7, 8, 10];
 
-const STYLES: Record<ArenaName, Style> = {
+export const STYLES: Record<TuneName, Style> = {
   hall: {
     bpm: 114,
     swing: 0.16,
@@ -154,7 +165,157 @@ const STYLES: Record<ArenaName, Style> = {
     tune: ['5-..a-..g-..c-..', 'b-..g-..e-..5-..', 'a-..c-..f-..e-..', 'd---b---g---7-..'],
     voice: { chord: 'organ', arp: 'mallet', tune: 'synth', bass: 'sub' },
   },
+  // At home in front of the mirror: unhurried, a soft shuffle.
+  me: {
+    loud: 0.72,
+    bpm: 92,
+    swing: 0.22,
+    root: 53,
+    full: true,
+    chords: [
+      [0, 4, 7],
+      [4, 7, 11],
+      [5, 9, 12],
+      [7, 11, 14],
+      [9, 12, 16],
+      [4, 7, 11],
+      [2, 5, 9],
+      [7, 11, 14],
+    ],
+    kick: 'o.........o.....',
+    snare: '',
+    hat: '....o.......o..o',
+    extra: '..o...o...o...o.',
+    extraIs: 'shaker',
+    bass: '0.....0...2.....',
+    stab: '..x...x.......x.',
+    arp: '0...2...3...2...',
+    tune: [
+      '5---3...5.6.5...',
+      '7---5...3.......',
+      '6---5...4.3.4...',
+      '5---2...........',
+      'c---a...6.a.c...',
+      '7---5...7.a.7...',
+      '6---4...2.4.6...',
+      '5-------..5.6.7.',
+    ],
+    voice: { chord: 'pluck', arp: 'mallet', tune: 'mallet', bass: 'bass' },
+  },
+  // Bags packed and off to the next town: a train on its rails and somebody whistling.
+  tour: {
+    bpm: 120,
+    swing: 0.12,
+    root: 50,
+    full: true,
+    chords: [
+      [0, 4, 7],
+      [0, 4, 7],
+      [5, 9, 12],
+      [0, 4, 7],
+      [9, 12, 16],
+      [5, 9, 12],
+      [7, 11, 14],
+      [7, 11, 14],
+    ],
+    kick: 'o.......o.......',
+    snare: '....o.......o.oo',
+    hat: 'o.ooo.ooo.ooo.oo',
+    extra: '',
+    extraIs: 'shaker',
+    bass: '0...2...0...2...',
+    stab: '....x.......x...',
+    arp: '0.2.3.2.4.2.3.2.',
+    tune: [
+      '1.3.5---5.6.5.3.',
+      '1.3.5---3-------',
+      '4.6.a---a.b.a.6.',
+      '5---3---1-------',
+      '6.a.c---c.b.a.6.',
+      '4.6.a---6-------',
+      '5.7.b---d.c.b.7.',
+      '5-------........',
+    ],
+    voice: { chord: 'pluck', arp: 'pluck', tune: 'whistle', bass: 'bass' },
+  },
+  // In C like the bells of stars, goals and levels, which ring at the same time.
+  won: {
+    loud: 1.15,
+    bpm: 140,
+    swing: 0,
+    root: 48,
+    full: true,
+    once: true,
+    chords: [
+      [0, 4, 7],
+      [7, 11, 14],
+      [0, 4, 7],
+    ],
+    kick: 'x.......x.......',
+    snare: '....o.....o.o...',
+    hat: 'x...x...x...x...',
+    extra: '',
+    extraIs: 'clap',
+    bass: '0...0...0...0...',
+    stab: 'x.....x.........',
+    arp: '',
+    tune: ['3..3.5..a---5...', 'b..a.b..d---....', 'c.c.d.c.e-------'],
+    lines: [
+      { voice: 'brass', v: 0.05, up: -12, bars: ['1..1.3..5---3...', '7..6.7..b---....', 'a.a.b.a.c-------'] },
+      { voice: 'steel', v: 0.055, bars: ['3..3.5..a---5...', 'b..a.b..d---....', 'c.c.d.c.e-------'] },
+    ],
+    voice: { chord: 'pluck', arp: 'pluck', tune: 'brass', bass: 'bass' },
+  },
+  // Begins a little sad and ends with the head up.
+  lost: {
+    bpm: 108,
+    swing: 0,
+    root: 48,
+    full: true,
+    once: true,
+    chords: [
+      [9, 12, 16],
+      [5, 9, 12],
+      [0, 4, 7],
+    ],
+    kick: '',
+    snare: '',
+    hat: '',
+    extra: '',
+    extraIs: 'shaker',
+    bass: '0.......2.......',
+    stab: 'x...............',
+    arp: '0...2...4...2...',
+    tune: ['c---b-a-6-------', '6---a---b-------', 'a---5---c-------'],
+    voice: { chord: 'organ', arp: 'pluck', tune: 'mallet', bass: 'bass' },
+  },
+  // Winds down, and then looks up once more: it stops on a chord that wants to go on.
+  run: {
+    bpm: 124,
+    swing: 0.1,
+    root: 48,
+    full: true,
+    once: true,
+    chords: [
+      [0, 4, 7],
+      [5, 9, 12],
+      [7, 11, 14],
+    ],
+    kick: 'o...............',
+    snare: '',
+    hat: '',
+    extra: 'o...o...o...o...',
+    extraIs: 'shaker',
+    bass: '0.......0.......',
+    stab: 'x...............',
+    arp: '',
+    tune: ['e.c.a.5.e.c.a.5.', '4---3---2---1---', '5.7.b.d.e-------'],
+    lines: [{ voice: 'pluck', v: 0.05, bars: ['5...3...5...3...', '6-------4-------', '2...5...7.......'] }],
+    voice: { chord: 'pluck', arp: 'pluck', tune: 'steel', bass: 'bass' },
+  },
 };
+/** Seconds in which the old tune fades out. The next one begins after that. */
+export const FADE = 0.4;
 const hz = (n: number) => 440 * 2 ** ((n - 69) / 12);
 /** From which level on each layer plays. */
 const JOIN = { chord: 0, bass: 0.12, hat: 0.24, extra: 0.4, kick: 0.32, snare: 0.44, arp: 0.6, tune: 0.0 } as const;
@@ -165,7 +326,10 @@ export class Music {
   private noise: AudioBuffer;
   private voices: Voices;
   private style: Style | null = null;
-  private name: ArenaName | null = null;
+  private name: TuneName | null = null;
+  /** What the notes of this tune go through, and those of earlier ones that are still fading. */
+  private bus: GainNode | null = null;
+  private old: { g: GainNode; till: number }[] = [];
   private step = 0;
   private at = 0;
   private start = 0;
@@ -183,16 +347,32 @@ export class Music {
     this.noise = noise;
     this.voices = voices;
   }
-  play(name: ArenaName) {
+  /** Only a change does something, so it can be said as often as one likes. null: quiet. */
+  play(name: TuneName | null) {
     if (this.name === name) return;
+    const t = this.c.currentTime;
+    if (this.bus) {
+      this.bus.gain.setValueAtTime(this.style?.loud ?? 1, t);
+      this.bus.gain.linearRampToValueAtTime(0, t + FADE);
+      this.old.push({ g: this.bus, till: t + FADE });
+      this.bus = null;
+    }
     this.name = name;
-    this.style = STYLES[name];
+    this.style = name && STYLES[name];
+    if (!name) return;
+    this.bus = this.c.createGain();
+    this.bus.gain.value = STYLES[name].loud ?? 1;
+    this.bus.connect(this.out);
     this.step = 0;
-    this.at = this.start = this.c.currentTime + 0.12;
+    this.at = this.start = Math.max(t + 0.12, (this.old.at(-1)?.till ?? 0) + 0.08);
   }
-  stop() {
-    this.style = null;
-    this.name = null;
+  /** What plays now, or has played last and ended. */
+  get playing() {
+    return this.name;
+  }
+  /** A melody that is played once has come to its end. */
+  get ended() {
+    return !!this.name && !this.style;
   }
   get bpm() {
     return this.style?.bpm ?? 114;
@@ -205,28 +385,36 @@ export class Music {
   /** Call often: plans the notes of the next moments. */
   update(dt: number) {
     const s = this.style;
+    while (this.old.length && this.old[0]!.till + 0.05 < this.c.currentTime) this.old.shift()!.g.disconnect();
     if (!s) return;
     this.now += (this.level - this.now) * Math.min(1, dt * 1.6);
     const len = 15 / s.bpm;
+    const last = s.once ? s.chords.length * 16 : Infinity;
+    if (this.step >= last) {
+      // The name stays, so that it does not begin again. Its last notes ring out.
+      if (this.at + 1 < this.c.currentTime) this.style = null;
+      return;
+    }
     if (this.at < this.c.currentTime - 0.3) {
       const skip = Math.ceil((this.c.currentTime - this.at) / len);
       this.step += skip;
       this.at += skip * len;
     }
-    while (this.at < this.c.currentTime + 0.16) {
+    while (this.step < last && this.at < this.c.currentTime + 0.16) {
       if (!this.silent) this.plan(s, this.step, this.at + (this.step % 2 ? s.swing * len : 0), len);
       this.step++;
       this.at += len;
     }
   }
   private vol(k: keyof typeof JOIN) {
+    if (this.style?.full) return 1;
     const j = JOIN[k];
     return Math.min(1, Math.max(0, (this.now - j) / 0.12 + (j === 0 ? 1 : 0)));
   }
 
   private plan(s: Style, n: number, t: number, len: number) {
     const i = n % 16,
-      bar = Math.floor(n / 16) % 4,
+      bar = Math.floor(n / 16) % s.chords.length,
       chord = s.chords[bar]!,
       at = (p: string) => p[i] ?? '.',
       note = (d: number) => chord[d % 3]! + 12 * Math.floor(d / 3);
@@ -260,16 +448,17 @@ export class Music {
     const a = at(s.arp),
       va = this.vol('arp');
     if (a !== '.' && va > 0.02) this.voice(s.voice.arp, s.root + 12 + note(Number(a)), t, len * 1.6, 0.075 * va);
-    if (this.tune || this.now > 0.82) {
-      const m = s.tune[bar]!,
-        c = m[i]!;
-      if (c === '.' || c === '-') return;
-      let hold = 1;
-      while (m[i + hold] === '-') hold++;
-      const up = c >= 'a' && c <= 'g',
-        k = up ? c.charCodeAt(0) - 97 : Number(c) - 1;
-      this.voice(s.voice.tune, s.root + 24 + (s.minor ? MINOR : MAJOR)[k]! + (up ? 12 : 0), t, len * (hold + 0.7), 0.085);
-    }
+    if (this.tune || s.full || this.now > 0.82) this.sing(s, s.voice.tune, s.tune[bar]!, i, t, len, 0.085);
+    for (const l of s.lines ?? []) this.sing(s, l.voice, l.bars[bar]!, i, t, len, l.v, l.up);
+  }
+  private sing(s: Style, by: Voice, m: string, i: number, t: number, len: number, v: number, shift = 0) {
+    const c = m[i]!;
+    if (c === '.' || c === '-') return;
+    let hold = 1;
+    while (m[i + hold] === '-') hold++;
+    const up = c >= 'a' && c <= 'g',
+      k = up ? c.charCodeAt(0) - 97 : Number(c) - 1;
+    this.voice(by, s.root + 24 + shift + (s.minor ? MINOR : MAJOR)[k]! + (up ? 12 : 0), t, len * (hold + 0.7), v);
   }
 
   // ---- instruments -------------------------------------------------------------------------------------------------
@@ -279,7 +468,7 @@ export class Music {
     g.gain.setValueAtTime(0.0001, t);
     g.gain.linearRampToValueAtTime(v, t + a);
     g.gain.exponentialRampToValueAtTime(0.0001, t + a + d);
-    this.voices.add(this.c.currentTime, g, v, t + a + d, [this.out]);
+    this.voices.add(this.c.currentTime, g, v, t + a + d, [this.bus ?? this.out]);
     return g;
   }
   private osc(type: OscillatorType, f: number, t: number, end: number, to: AudioNode, detune = 0) {

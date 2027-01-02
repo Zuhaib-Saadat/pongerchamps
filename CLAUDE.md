@@ -59,6 +59,8 @@ Read [docs/SPEC.md](docs/SPEC.md) first (what the game is and why), [docs/ARCHIT
 
 Whatever has ended is taken apart (`src/audio/voices.ts`): every new kind of sound has to go through `add` there. On the owner's Android phone finished notes piled up until it crackled and fell silent. No sound in the background: with the music off there is silence between the events (the owner's wish).
 
+Which tune plays is decided in one place only (`sceneOf` in `src/audio/scene.ts`, asked with every picture), so no screen starts or stops music itself. Everything that rings at the end of a match (stars, goals, levels, the melodies) is in C. A new tune goes into `STYLES` in `music.ts` and the tests check how it is written.
+
 Phone speakers play almost nothing below 400 Hz. Everything that matters (hits, bounces, the smash) needs a voice between 500 and 2500 Hz; deep notes only add weight on headphones.
 
 ## Checking

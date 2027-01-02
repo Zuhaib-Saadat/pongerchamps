@@ -91,11 +91,12 @@ test('the one in control picks the points and can hand it over, a request needs 
   await a.tap(/^7 Play to 7/);
   await b.reads(/Play to 7/);
   await b.do('g.lobby.chat(68)');
+  await a.reads(/Shorter games\?\s*Play to 5/);
   await a.tap(/^Play to 5/);
   await b.reads(/Play to 5/);
   await sleep(900);
   await b.do('g.lobby.chat(70)');
-  await a.reads(/Can I have control/);
+  await a.reads(/Can I have control\?\s*Give control/);
   await a.tap(/^Give control/);
   await b.reads(/You're in control of the lobby now/);
   await b.tap(/^3 Play to 3/);

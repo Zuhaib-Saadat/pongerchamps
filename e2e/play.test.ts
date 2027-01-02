@@ -98,6 +98,51 @@ test('a match, a run and the lessons lead to their result and back to the start'
   assert.equal(await p.at(), 'title');
   await p.close();
 });
+test('the music follows the screens: its own on the tour and in My player, one melody at the end, the arena everywhere else', async () => {
+  const p = await open({ clock: true, saved: KNOWN }),
+    plays = async (what: RegExp, where: string) => {
+      await p.run(300);
+      assert.match(String(await p.do('return g.sound.music?.playing')), what, where);
+    },
+    arena = /^(hall|forest|disco|beach|champs|orbit)$/;
+  await p.do('g.sound.start()');
+  await plays(arena, 'title');
+  await p.do('g.tour()');
+  await plays(/^tour$/, 'tour');
+  await p.do('g.title()');
+  await plays(arena, 'back from the tour');
+  await p.do('g.fitting.locker()');
+  await plays(/^me$/, 'My player');
+  await p.page.goBack();
+  await plays(arena, 'back from My player');
+  for (const [score, tune] of [
+    [[10, 0], /^won$/],
+    [[0, 10], /^lost$/],
+  ] as const) {
+    await begin(p, 'match');
+    await plays(arena, 'match');
+    await p.do('g.pause()');
+    await plays(arena, 'pause');
+    await p.do(`g.resume(); g.match.score[0] = ${score[0]}; g.match.score[1] = ${score[1]}`);
+    await p.until("return u.screen === 'result'", 300, true);
+    await plays(tune, `after ${score}`);
+    await p.do('g.title()');
+    await plays(arena, 'back from the result');
+  }
+  await begin(p, 'rally');
+  await p.until('return g.run.returns >= 2', 90, true);
+  await plays(arena, 'run');
+  await p.do('g.pause(); g.quit()');
+  await plays(arena, 'given up');
+  await begin(p, 'rally');
+  await p.until('return g.run.returns >= 2', 90, true);
+  await p.do('g.run.balls = 1; window.bot.on = false');
+  await p.until("return u.screen === 'result'", 120, true);
+  await plays(/^run$/, 'end of a run');
+  await begin(p, 'rally');
+  await plays(arena, 'the next run');
+  await p.close();
+});
 test('pauses, other apps and lost balls at any moment never stop a run for good', async () => {
   const p = await open({ clock: true, saved: KNOWN });
   await begin(p, 'rally');

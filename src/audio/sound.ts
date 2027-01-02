@@ -7,6 +7,7 @@ import { isStyle, smashes } from '../core/shots.ts';
 import type { ArenaName } from '../render/arenas.ts';
 import type { PetId } from '../render/pets.ts';
 import { Music } from './music.ts';
+import type { Scene } from './scene.ts';
 import { Voices } from './voices.ts';
 
 const SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21];
@@ -83,7 +84,6 @@ export class Sound {
     this.windup = null;
     this.music = new Music(c, this.tunes, this.noise, this.live);
     this.volumes(this.vol.fx, this.vol.music);
-    if (this.wantTune) this.music.play(this.wantTune);
     void c.resume();
   }
   volumes(fx: number, music: number) {
@@ -94,9 +94,16 @@ export class Sound {
     this.fx.gain.setTargetAtTime(fx * 0.95, t, 0.03);
     this.tunes.gain.setTargetAtTime(music * 0.62, t, 0.05);
   }
+  /** The tune of the arena on the court. It plays as soon as the screen is one where that belongs. */
   arena(name: ArenaName) {
     this.wantTune = name;
-    this.music?.play(name);
+  }
+  private scene(s: Scene) {
+    const m = this.music!,
+      was = m.playing;
+    // Everybody is back in the lobby: the melody of the match is heard to its end first.
+    if (s === 'lobby' && (was === 'won' || was === 'lost') && !m.ended) return;
+    m.play(s === 'arena' || s === 'lobby' ? this.wantTune : s);
   }
   sleep(on: boolean) {
     this.asleep = on;
@@ -142,7 +149,7 @@ export class Sound {
   get beat() {
     return this.c?.state === 'running' ? (this.music?.beat ?? null) : null;
   }
-  update(dt: number, level: number, tune: boolean) {
+  update(dt: number, level: number, tune: boolean, scene: Scene) {
     if (!this.c) return;
     this.guard();
     const m = this.music;
@@ -150,6 +157,7 @@ export class Sound {
     this.live.sweep(this.c.currentTime);
     m.level = level;
     m.tune = tune;
+    this.scene(scene);
     m.update(dt);
   }
 
@@ -446,7 +454,10 @@ export class Sound {
       }
       case 'over':
         if (this.you === null) break;
-        if (e.winner === this.you) {
+        // The music plays a melody for it. Without music there is at least this.
+        if (this.vol.music) {
+          if (e.winner === this.you) this.cheer(1);
+        } else if (e.winner === this.you) {
           (
             [
               [0, 0],
@@ -698,7 +709,7 @@ export class Sound {
     } else this.pop();
   }
   star(i: number) {
-    this.bell(12 + i * 4, 0.16, 0, 0.6);
+    this.bell([12, 16, 19][i] ?? 24, 0.16, 0, 0.6);
   }
   /** A goal of the day is reached, a new level, something bought. */
   goal() {

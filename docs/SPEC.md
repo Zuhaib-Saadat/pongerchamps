@@ -276,6 +276,7 @@ XP per minute is about the same in the endless rally and on the tour, so nobody 
 - Nothing big is written over the table while the ball is in play.
 - Every hit is felt: sound, ring, spark, a short buzz, a breath of stillness on a smash. A *calm picture* setting turns shaking and flashes down.
 - Sound and music are made in code. The music gains instruments as the rally gets longer and the multiplier higher.
+- Every arena has its tune, and so have My player and the tour. A won match, a lost one and the end of a run each have a short melody of five to seven seconds, and then it is quiet until the player goes on. One tune fades out before the next one begins, so there are never two. With the music off a won or lost match still has its few notes.
 - 60 pictures a second on a mid-range phone; the resolution adapts by itself. Menus draw 30 and the pause 12, which saves battery.
 
 **What players can rely on** (release check, January 2027)

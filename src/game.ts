@@ -35,6 +35,7 @@ import { Meter, READY, heavy } from './app/meter.ts';
 import { Pace } from './app/rate.ts';
 import { KEY, LEVELS, elsewhere, load, store, type Best, type Settings } from './app/save.ts';
 import { Store, UI, type Ui } from './app/store.ts';
+import { sceneOf } from './audio/scene.ts';
 import { Sound } from './audio/sound.ts';
 import { Controls, goFullscreen, stayAwake } from './input/controls.ts';
 import type { ThumbEvent } from './input/gesture.ts';
@@ -1090,7 +1091,12 @@ export class Game {
     this.stands.follow();
     const drive = this.run ? (this.run.mult - 1) / 9 : 0,
       tense = m.phase === 'rally' || m.phase === 'relay' ? 0.42 + 0.58 * Math.max(m.heat, drive) : 0.34 + 0.3 * drive;
-    this.sound.update(dt, playing && !this.still ? (m.gamePoint !== null ? Math.max(0.62, tense) : tense) : 0.36, !playing || this.still);
+    this.sound.update(
+      dt,
+      playing && !this.still ? (m.gamePoint !== null ? Math.max(0.62, tense) : tense) : 0.36,
+      !playing || this.still,
+      sceneOf(u, m.score, m.phase === 'over' || !!this.run?.over),
+    );
     const hold = this.controls.thumb.holding;
     this.ink.slow = this.flourish.drawing;
     this.ink.draw(now, this.controls, hold && p.winding ? hold : null, p.charge);
