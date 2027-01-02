@@ -288,7 +288,7 @@
   grid-template: repeat(3, 1fr) / repeat(3, 1fr);
 }
 .all.moves:has(button:nth-child(9)) .pic {
-  width: calc(13.5 * var(--u));
+  width: calc(11.5 * var(--u));
 }
 .all.moves button {
   grid-template-rows: auto auto;
@@ -296,6 +296,9 @@
   gap: calc(0.8 * var(--u));
   border-radius: calc(3 * var(--u));
   background: rgb(6 18 56 / 0.3);
+}
+.all.moves:has(button:nth-child(9)) button {
+  gap: calc(0.2 * var(--u));
 }
 .all.moves .pic {
   width: calc(19 * var(--u));

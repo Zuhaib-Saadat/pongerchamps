@@ -39,6 +39,7 @@ What the game is: [SPEC.md](SPEC.md). Playing online: [ONLINE.md](ONLINE.md). Ru
 | `game.lobby` | `lobby.ts` | opening, entering and leaving a lobby |
 | `game.bout` | `bout.ts` | a match against a friend, with all its interruptions |
 | `game.stands` | `stands.ts` | watching two others |
+| `game.tale` | `tale.ts` | Gramps' story in the park and the ceremony of the National Champion |
 | `game.company` | `company.ts` | friends and invitations, deleting online data |
 
 A part keeps its own details `private` and reaches the rest through `this.game`. Smaller helpers know nothing of the game at all and can be tested alone: `camera.ts`, `rate.ts`, `idle.ts`, `flourish.ts`, `twice.ts`, `lag.ts`, `journal.ts`, `age.ts`, `friends.ts`, `club.ts`.
@@ -49,7 +50,7 @@ A part keeps its own details `private` and reaches the rest through `this.game`.
 
 ## Screens
 
-One file per area in `src/app`: `App` (which screen shows), `Title`, `Play`, `Result`, `Panels`, `Settings`, `Locker`, `Thing`, `Pets`, `Progress`, `Online`, `Chat`, `Stands`, `Friends`, `Data`, `Backup`, `Rules`, `SpeedTest`. What several of them use is in `parts.tsx`, icons are in `icons.tsx`. The linter refuses files that import each other in a circle.
+One file per area in `src/app`: `App` (which screen shows), `Title`, `Play`, `Result`, `Panels`, `Settings`, `Locker`, `Thing`, `Pets`, `Progress`, `Story`, `Online`, `Chat`, `Stands`, `Friends`, `Data`, `Backup`, `Rules`, `SpeedTest`. What several of them use is in `parts.tsx`, icons are in `icons.tsx`. The linter refuses files that import each other in a circle.
 
 Styles are in `src/app/styles`, put together by `index.ts`. **The order counts**: `shapes.css` changes what came before it for wide, short and upright screens. Look for a class name before you invent one: they all share one space.
 

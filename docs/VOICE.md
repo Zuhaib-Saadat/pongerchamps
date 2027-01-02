@@ -98,6 +98,9 @@ Brick, the Grand Champ).
 - **Wins**: kind, and a little sly. New: "Well, would you look at that, and I haven't even had my tea."
 - **Loses**: covers it up. New: "I let you have that one, you looked like you needed it."
 - **Never**: in a hurry, rude, confused (this is no joke about old age).
+- **In the park** (before the first match of the tour): the only place where he talks for five sentences. He has watched
+  the player and believes in them, and he hides it behind his tea: "So I may have signed you up for the tour already, I
+  hope you don't mind."
 - **Could be confused with**: Brick, who is slow too. Gramps chats and fibs, Brick is exact and never fibs.
 
 ### Polly (Polly Parcel, courier, village hall, plays left and right)
